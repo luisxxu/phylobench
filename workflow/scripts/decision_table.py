@@ -5,6 +5,7 @@ import pandas as pd
 import yaml
 
 from phylobench.summaries import (
+    HEADLINE_REGIONS,
     WITHIN_K,
     decision_table,
     headline,
@@ -26,6 +27,7 @@ def main():
     parser.add_argument("--skeleton", type=Path, default="results/skeleton.tsv")
     parser.add_argument("--heldout", type=Path, default="data/gg2-wol/heldout.tsv")
     parser.add_argument("--dataset", default="gg2-wol")
+    parser.add_argument("--headline-regions", nargs="+", default=HEADLINE_REGIONS)
     args = parser.parse_args()
 
     config = {}
@@ -58,7 +60,9 @@ def main():
     )
     print(decision.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
     print("\nheadline")
-    print(headline(decision).to_string(index=False))
+    print(
+        headline(decision, regions=tuple(args.headline_regions)).to_string(index=False)
+    )
 
 
 if __name__ == "__main__":

@@ -14,6 +14,9 @@ from phylobench.wol import (
     label_counts,
     length_quantiles,
     lineage_depths,
+    mj_label_counts,
+    mj_leaves,
+    mj_verdicts,
     neighbour_leaves,
     region_report,
     verdicts,
@@ -68,7 +71,7 @@ def test_dry_run_capacity_reports_disjoint_draws_and_failures():
     ok = dry_run_capacity(tree, lineages, genomes, 20, ranks={0: 1})
     assert ok["clades_ok"] and ok["clade_queries"] > 0
     assert ok["singletons_wanted"] == 20 - ok["clade_queries"]
-    assert ok["g_outside_clades"] < len(genomes)
+    assert ok["eligible_outside_clades"] < len(genomes)
     assert ok["singletons_ok"]
     too_many = dry_run_capacity(tree, lineages, genomes, 10_000, ranks={0: 1})
     assert not too_many["singletons_ok"]
@@ -157,3 +160,117 @@ def test_probe_script_prints_every_probe(tmp_path):
     for tag in ("P1-P3", "P5", "P6", "P7", "P8", "P9", "P10", "G1", "G4", "G5"):
         assert tag in result.stdout
     assert "STOP (G1)" in result.stdout
+
+
+def test_mj_label_counts_finds_shapes_prefixes_and_missing_lineages():
+    labels = [
+        "MJ030-2-barcode1", "MJ030_2_barcode2", "MJ031_7", "MJx", "xMJ1", "G000000001"
+    ]  # fmt: skip
+    lineages = {"MJ030_2_barcode2": ("p",), "MJ031_7": ("p",)}
+    counts = mj_label_counts(labels, lineages)
+    assert mj_leaves(labels) == {
+        "MJ030-2-barcode1", "MJ030_2_barcode2", "MJ031_7", "MJx"
+    }  # fmt: skip
+    assert counts["leaves"] == 6 and counts["MJ"] == 4
+    assert counts["MJ_no_lineage"] == 2
+    assert counts["MJ_inside_not_prefix"] == ["xMJ1"]
+    assert counts["MJ_prefixes"] == [("MJ", 1), ("MJ030", 2), ("MJ031", 1)]
+    assert ("MJ#-#-barcode#", 1) in counts["MJ_shapes"]
+
+
+def test_clade_capacity_and_dry_run_take_the_per_clade_cap_and_seed():
+    tree, _ = wol_fixture()
+    labels = [leaf.label for leaf in tree.traverse_leaves()]
+    lineages = lineages_by_cut(tree, (45, 30))
+    genomes = genome_leaves(labels)
+    wide = clade_capacity(tree, lineages, genomes, ranks={0: 1}, per_clade=25)
+    narrow = clade_capacity(tree, lineages, genomes, ranks={0: 1}, per_clade=2)
+    assert wide[0][0] == narrow[0][0] and narrow[0][1] == 2 * narrow[0][0]
+    assert wide[0][1] > narrow[0][1]
+    strict = clade_capacity(tree, lineages, genomes, ranks={0: 1}, min_eligible=99)
+    assert strict == {0: (0, 0)}
+    capped = dry_run_capacity(
+        tree, lineages, genomes, 20, ranks={0: 1}, per_clade=2, seed=7
+    )
+    uncapped = dry_run_capacity(tree, lineages, genomes, 20, ranks={0: 1})
+    assert capped["clade_queries"] == 2 * capped["clades"]
+    assert capped["clade_queries"] < uncapped["clade_queries"]
+
+
+def mj_probe_inputs(capacity_ok=True):
+    counts = {"MJ": 120_000, "MJ_no_lineage": 0}
+    capacity = {
+        "clades_ok": True, "clade_queries": 900, "singletons_ok": capacity_ok,
+    }  # fmt: skip
+    regions = {"V4-150": {"primer_hits": {"ok": 110_000}}}
+    return counts, capacity, regions
+
+
+def test_mj_verdicts_pass_and_stop_on_the_preregistered_rules():
+    counts, capacity, regions = mj_probe_inputs()
+    result = mj_verdicts(counts, capacity, regions, 10_000)
+    assert result["G1"] == "GO N=10000"
+    assert result["G2"].startswith("GO") and "read the label shapes" in result["G2"]
+    assert result["G3"].startswith("GO") and result["G4"].startswith("GO")
+    assert set(result) == {"G1", "G2", "G3", "G4"}
+
+    counts, capacity, regions = mj_probe_inputs(capacity_ok=False)
+    counts["MJ"] = 59_999
+    counts["MJ_no_lineage"] = 1_000
+    capacity["clade_queries"] = 199
+    regions["V4-150"]["primer_hits"]["ok"] = 40_000
+    result = mj_verdicts(counts, capacity, regions, 10_000)
+    assert result["G1"].startswith("STOP") and result["G2"].startswith("REVIEW")
+    assert result["G3"].startswith("STOP") and result["G4"].startswith("STOP")
+
+
+def test_mj_verdicts_stop_instead_of_dividing_by_zero_without_mj_leaves():
+    counts, capacity, regions = mj_probe_inputs()
+    counts["MJ"], regions["V4-150"]["primer_hits"] = 0, {}
+    result = mj_verdicts(counts, capacity, regions, 10_000)
+    assert result["G1"].startswith("STOP") and result["G4"].startswith("STOP")
+
+
+def test_mj_verdicts_g3_needs_200_clade_queries_and_g4_80_percent():
+    counts, capacity, regions = mj_probe_inputs()
+    capacity["clade_queries"] = 200
+    regions["V4-150"]["primer_hits"]["ok"] = 96_000
+    result = mj_verdicts(counts, capacity, regions, 10_000)
+    assert result["G3"].startswith("GO") and result["G4"].startswith("GO")
+    regions["V4-150"]["primer_hits"]["ok"] = 95_999
+    assert mj_verdicts(counts, capacity, regions, 10_000)["G4"].startswith("STOP")
+    assert not mj_verdicts(counts, {"clades_ok": False, "error": "x"}, regions, 1)[
+        "G3"
+    ].startswith("GO")
+
+
+def test_probe_script_source_mj_prints_every_probe(tmp_path):
+    tree, seqs = wol_fixture()
+    renamed = {n: f"MJ{i:03d}" for i, n in enumerate(seqs)}
+    for leaf in tree.traverse_leaves():
+        leaf.label = renamed[leaf.label]
+    reference = tmp_path / "reference"
+    reference.mkdir()
+    (reference / "tree.nwk").write_text(tree.newick())
+    (reference / "aligned-dna-sequences.fasta").write_text(
+        "".join(f">{renamed[n]}\n{s}\n" for n, s in seqs.items())
+    )
+    lineages = lineages_by_cut(tree, (60, 30))
+    taxonomy = tmp_path / "taxonomy.tsv"
+    taxonomy.write_text(
+        "Feature ID\tTaxon\n"
+        + "".join(f"{n}\t{'; '.join(r)}\n" for n, r in lineages.items())
+    )
+    result = subprocess.run(
+        [
+            sys.executable, str(SCRIPT), "--source", "mj",
+            "--reference-dir", str(reference), "--taxonomy", str(taxonomy),
+            "--n-queries", "20", "--neighbour-sample", "5",
+        ],
+        capture_output=True, text=True,
+        env={"PYTHONPATH": str(ROOT / "src"), "PATH": ""},
+    )  # fmt: skip
+    assert result.returncode == 0, result.stderr[-2000:]
+    for tag in ("P1-P3", "P5", "P6", "P7", "P8", "P9", "P10", "G1", "G2", "G4"):
+        assert tag in result.stdout
+    assert "'MJ': " in result.stdout and "STOP (G1)" in result.stdout

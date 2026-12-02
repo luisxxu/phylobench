@@ -92,6 +92,30 @@ Bins are never pooled across backbones. These counts are advisory (window simila
 - sha256: `MANIFEST.tsv` `cfd769508e8699376391fac4cfd2ac1621286c2dd32d0c964fe25107758f0dbf`, `heldout.tsv` `1709493399fd86eee875dc18ec4d0f76f8118465e038db77600d89a26bac7543`, `queries.fasta` `da8eb9b2ab2c9117e687454eb566478cdd378621acdfa9eb64fefa84eca512e3`, `Bfull/tree.nwk` `f04080d060b68e0369557f0dfcd1bb867bb4ff71ff5296cb64a5de0d47e03ce8`, `B10k/tree.nwk` `31f3c13af36139ec56d0ed0551423b7629eb3f134e0f782f416ab87b65ae9160`.
 - Archive: `/ddn_scratch/lxxu/phylobench-archive/t31-gg2-wol.tgz` (77 MB; `data/gg2-wol`, T31 logs), sha256 `c8251fe3e68c41a685c93ca60d289b0ee80184307cb2a7e40e5b26a0a477dc91`.
 
+## MJ amplicon held-out set (T34)
+
+`gg2-mj` is a third held-out set on the same shipped reference, the pre-registered amplicon test that follows T33: queries come only from leaves whose label starts with `MJ` (`gg2.query_source(name) == "mj-amplicon"`; the UMI amplicon leaves, 711 of the 1,000 T22 sources). Rules: `gg2_mj_build` in `workflow/rules/gg2.smk` (literal `data/gg2-mj/...` paths, own `MANIFEST.tsv`, reuses the `gg2_unzip` outputs); `build_gg2.py --mj` (mutually exclusive with `--wol`); pure logic in `gg2.py` (`mj_options`, `mj_n_queries`) and `wol.py` (S0 probe helpers). The dataset key is `gg2-mj`; backbones keep the names `Bfull` and `B10k`; it is never pooled with `gg2` or `gg2-wol`. Not in `config/smoke.yaml`. Rule and gates: `TICKETS.md` T34, `docs/runbook-t34.md`.
+
+- Draw (`choose_seeded_groups(**mj_options(labels))`, seed 2034): disjoint monophyletic clades of 25 to 2,000 leaves with at least 5 MJ members, held out whole (MJ and non-MJ members both removed), at most 25 MJ members per clade as queries (`MJ_PER_CLADE`, passed explicitly because it is also the `choose_seeded_groups` default); clade counts per rank are `MJ_RANKS` (phylum 6, class 9, order 12, family 18, genus 18), so up to 63 clades and 1,575 clade queries, about 16% of N = 10,000. Singletons and the >=99.9 seeds are MJ leaves only; the singleton count is N minus the clade queries. N = 10,000; 6,000 if there are 60,000 to 99,999 MJ leaves; below 60,000 `mj_options` raises (G1).
+- Bfull\* = shipped minus every held-out leaf, duplicate rows removed. B10k\* is built by the same script (it always builds both backbones) and is never run. Ref-prep (FastTree me-tree, epa-ng model, hmmbuild) runs fresh for `gg2-mj/Bfull` only. The overlap with the T22 `data/gg2/heldout.tsv` queries is reported, not excluded.
+- Query mix: the clade queries are the low-similarity bins; the singletons are MJ leaves whose near neighbours (often other MJ leaves from the same study) stay in the backbone. Every headline states the mix.
+- Label hazard: `parse_lineages` maps dashes in taxonomy IDs to underscores, a mapping established for the `RS_`/`GB_`/`G` labels. An MJ tree label that contains a dash would have no lineage key, count as "no taxon" and break monophyly of every clade above it (`heldout.monophyletic_taxa`). S0 counts MJ leaves with no lineage (`wol.mj_label_counts`); more than 1% is a REVIEW.
+- Regions: V4-150 (primary) and full-length (secondary). MJ amplicons lack the 27F and 1492R sites (V1-V2, V1-V3 and V7-V9 keep only 153, 144 and 46 of the 1,000 T22 sources), so no other region is run. V4-150 must be primer-matched (515F and 806R both present; `regions.amplicon_span`) on at least 80% of MJ rows; below that the stage stops and the user is asked (no `V4-150c` fallback: it is a column-window proxy, not an amplicon).
+
+### What the truth is (read by the user, 2026-12-02)
+
+Source: McDonald et al. 2023, Greengenes2, <https://pmc.ncbi.nlm.nih.gov/articles/PMC10818020/>, Methods, "Phylogeny construction"; fetched 2026-12-02 by the Planner. **The user read the passage and confirmed labelling (A) on 2026-12-02 ("GO, (A) stands").** Two short quotes, the rest is a summary:
+
+> "we kept the backbone tree (inferred using genomic data) fixed."
+
+> uDance "(unlike placement methods) also infers the relationship of existing sequences"
+
+Summary in our words (as the Planner read it): WoL2 is the starting backbone; the new full-length 16S sequences, including the near-complete UMI long-read 16S of Karst et al. and the EMP500 full-length 16S, are added with uDance and refined with IQ-TREE 2; the 16S copies of the genomes are inserted with DEPP, one per genome. Which source the `MJ*` leaves come from is UNVERIFIED.
+
+If this reading holds: an MJ leaf's position is an ML inference on 16S inside a fixed genome backbone, not a pure placement and not independent of 16S signal. `sepp-prod` and `bscampp` are both 16S ML placers, so neither is favoured a priori; `apples2` (not a T34 arm) may be. Hence the truth wording **MJ-leaf 16S position in GG2 (uDance)** with the circularity caveat, and the apples2 caveat stays. If the passage reads differently to the user, the wording becomes "concordance with GG2's MJ placement" and the headline "as accurate as" is dropped.
+
+Side finding for T30 (UNVERIFIED, same passage): the G-leaf positions may be DEPP insertions of 16S copies into the fixed WoL2 backbone, so the T30 G-leaf truth may not be independent of DEPP. Recorded as a caveat (`results.md` Section 8); no T30 reanalysis. The G-only skeleton exact-edge (k = 0) score places against the fixed WoL2-anchored skeleton and is the least dependent on fine 16S re-inference; it is printed for T34.
+
 ## Licenses
 
 GG2 data license: BSD-3 [UNVERIFIED], flagged only (`LICENSES.md` is unchanged).
