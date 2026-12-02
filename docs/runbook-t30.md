@@ -389,15 +389,48 @@ scp -r lxxu@barnacle.ucsd.edu:/ddn_scratch/lxxu/phylobench-archive/t30-final res
 
 Paste: the output.
 
-## Result
+## Result (2026-11-25, at `8ab2fac`)
 
-Filled in by the close-out PR (`Closes #61`) after the run. Template:
+Run: 134 of 134 jobs, 0 `Error in rule`, 12.2 h wall, 23.2 node-hours (stop 80; estimate 25 to 35). `check_stage.py` all PASS. 72 `srun` steps, 0 with NTasks != 1 (`b-cn-25` 37, `b-cn-26` 35). `cpu_model`: 72 of 72 cost rows Intel Xeon Gold 6242, 16 threads. The reference-prep files the `--list-changes params` check flagged (metadata from the T28 S0 `--touch` repair, all stamped 2026-11-12 13:36:56) were not rebuilt: their sha256s match before and after the run. Skeleton step: 37 scored, 0 skipped. Archive `t30-final/`.
 
-- Run: date, SHA, jobs (of 134), `Error in rule` count, `check_stage.py` result, node-hours (stop 80), wall time, NTasks line (n steps, 0 bad), `cpu_model` check (72 rows), archive `t30-final` checksums verified on the laptop.
-- Confirmatory caveat: the queries are the same ones T28 and T29 used at B10k\*; Bfull\* is a new backbone, not a new query set.
-- Headline per core arm (`results/t30-decision.txt`): `raw/sepp-pinned` and `hmmalign/bscampp`, full-length and V4-150 within-3 difference and lower bound, and the words "as accurate as production SEPP", "not shown" or "undecidable".
-- Per-region table (28 rows): core verdicts; COST rows descriptive only.
-- Secondary: mean edge-distance difference with CI and the 0.25 gate (undecidable); skeleton exact-edge difference (descriptive).
-- Cost (`results/t30-cost.txt`, Xeon Gold 6242 only): e2e and peak memory at full-length and V4-150 per arm, the `hmmbuild` row, and the S0b line as the upp Bfull\* evidence ("unsized", no upp-minus-hmmalign difference).
-- apples2 caveat: GG2 truth was seeded by uDance, which used APPLES-2. Truth is the G-leaf genome position in GG2; uDance WoL2-topology fixedness is UNVERIFIED.
-- DNF rows, if any, listed as data.
+Confirmatory caveat: the queries are the ones T28 and T29 used at B10k\*; Bfull\* is a new backbone, not a new query set.
+
+**Headline** (`results/t30-decision.txt`): both core arms are **as accurate as production SEPP** (non-inferior at full-length and V4-150).
+
+| Core arm | full-length diff (lower) | V4-150 diff (lower) | Headline |
+|---|---|---|---|
+| `raw/sepp-pinned` | -0.0003 (-0.0013) | -0.0007 (-0.0041) | as accurate as production SEPP |
+| `hmmalign/bscampp` | -0.0010 (-0.0193) | +0.0692 (+0.0535) | as accurate as production SEPP |
+
+`hmmalign/bscampp` passes full-length narrowly (lower bound 0.07 pp inside the margin) and is non-inferior in all 9 regions; every amplicon region is better than `sepp-prod` with a lower bound above 0 (differences +0.029 to +0.069, lower bounds +0.0045 to +0.0535). `sepp-pinned` is non-inferior everywhere, within 0.2 pp of `sepp-prod`. At B10k\* (T28) `bscampp` was -0.030 (-0.052) at full-length.
+
+**Secondary (descriptive):** mean edge-distance difference at full-length: `bscampp` -0.02 edges (95% CI -0.34 to +0.30), `sepp-pinned` +0.002; the 0.25-edge gate is undecidable everywhere. Skeleton exact-edge (k = 0, `results/t30-skeleton-within0.txt`): `bscampp` full-length +0.0030 (-0.0133), V4-150 +0.0781 (+0.0657); `sepp-pinned` +0.0007 (0.0000) and -0.0011 (-0.0035). Per-bin table `results/t30-bins.txt`.
+
+**COST rows** (descriptive, no verdict; within-3 difference, lower bound):
+
+| Arm | full-length | V4-150 |
+|---|---|---|
+| `pplacer-scampp` | +0.0077 (-0.0092) | +0.0747 (+0.0600) |
+| `epa-ng-scampp` | +0.0020 (-0.0163) | +0.0670 (+0.0512) |
+| `bscampp-b5000` | -0.0010 (-0.0196) | +0.0603 (+0.0437) |
+| `apples2` | -0.3597 (-0.3900) | -0.0666 (-0.0930) |
+| `dipper-m` | -0.5523 (-0.5833) | -0.4606 (-0.4901) |
+
+apples2 caveat: GG2 truth was seeded by uDance, which used APPLES-2. Truth is the G-leaf genome position in GG2; uDance WoL2-topology fixedness is UNVERIFIED.
+
+**DNF rows (data):** `apples2` `convert` at full-length and V4-150. `guppy tog` failed with `Internal edge became -0.00158554 when attaching subtrees` (negative branch length in the APPLES-2 jplace), as in T22. `place` and `evaluate` are ok, so accuracy is scored; `e2e_status` is DNF.
+
+**Cost** (`results/t30-cost.txt`, all Xeon Gold 6242, 16 threads; e2e = align + place + convert, the T31 `hmmbuild` row 29.6 s on EPYC 7302 excluded):
+
+| Cell | full-length e2e (s) | peak (MB) | V4-150 e2e (s) | peak (MB) |
+|---|---|---|---|---|
+| `raw/sepp-prod` | 8,806 | 279,919 | 1,917 | 40,364 |
+| `raw/sepp-pinned` | 8,379 | 289,324 | 1,707 | 40,337 |
+| `hmmalign/bscampp` | 2,239 | 22,969 | 722 | 12,434 |
+| `hmmalign/bscampp-b5000` | 2,026 | 57,394 | 441 | 26,687 |
+| `hmmalign/epa-ng-scampp` | 3,213 | 47,711 | 1,316 | 30,049 |
+| `hmmalign/pplacer-scampp` | 5,950 | 49,050 | 1,703 | 22,663 |
+| `hmmalign/dipper-m` | 813 | 2,695 | 377 | 2,711 |
+| `hmmalign/apples2` | 1,086 (DNF) | 14,634 | 222 (DNF) | 9,222 |
+
+`bscampp` against `sepp-prod`: 3.9x faster and 12x less peak memory at full-length, 2.7x faster and 3.2x less at V4-150. Its amplicon cells take 456 to 841 s against 1,840 to 2,925 s for `sepp-prod`. `hmmalign` (included in e2e) takes 41 to 97 s per amplicon region and 380 s at full-length. S0b (T29, `upp/bscampp`, 300 queries): timeout at 8,402 s, peak 31,102 MB; unsized, no upp cell.
