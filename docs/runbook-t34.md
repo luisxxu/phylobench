@@ -142,7 +142,20 @@ Stop here and wait for the user's go or stop on T0 and G1 to G5. No build before
 
 ### S0 result
 
-Not run yet.
+User ran on Barnacle at `741203d` (2026-12-02); targeted tests 63 passed. Verdicts: **G1 to G4 GO**; G5 GO from the T30 preflight (2026-11-24: `highmem` = `b-cn-25`, `b-cn-26`, both Intel Xeon Gold 6242).
+
+| Check | Result |
+|---|---|
+| P1-P3 | 331,269 leaves, 240,844 `MJ*`: `MJ#_#_barcode#_umi#bins_ubs_#` 234,040, `MJ#_barcode#_umi#bins_ubs_#` 6,803, `MJAT#` 1 (a non-amplicon label that `query_source` also counts; at most one query, kept as pre-registered). Prefixes MJ005 to MJ034 (6,803 to 37,082 each). Labels with `MJ` inside but not as prefix are GenBank accessions, correctly excluded. 0 MJ leaves without lineage |
+| G1 | 240,844 >= 100,000: N = 10,000 |
+| G2 | GO: no record split into copies (each label carries its own UMI bin); 0.00% without lineage |
+| P4, P5 | 238,562 MJ leaves in the T22 Bfull\*; lineage depth mostly 6 to 7 |
+| P6 | clades with capacity: rank 1 42, 2 107, 3 262, 4 521, 5 1,161 (no shortfall at 6/9/12/18/18) |
+| G3 | GO: 63 clades, 1,472 clade queries (14.7% of N), 8,528 singletons wanted, 230,598 eligible outside clades |
+| P7 | MJ ungapped length median 1,495 (q10 1,468, q90 1,518, min 991) |
+| G4 | GO: V4-150 primer-matched on 96.9% of MJ rows (233,388 ok, 2,369 no forward, 5,087 no reverse) |
+| P10 | 1,133 of 2,000 sampled MJ leaves have a >= 99.9% neighbour: most singleton queries keep a near-identical backbone relative (the stated query mix) |
+| T0 | informational: `apples2` on T22 `mj-amplicon`, Bfull\* V4-150 +4.35 [+2.40, +6.63] edges, within-3 -0.034 (lower -0.097); no prompt |
 
 ## S1: build and ref-prep (after the PR merged and S0 said go)
 
