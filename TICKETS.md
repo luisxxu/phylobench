@@ -49,6 +49,15 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
 
+### T32: Report update with the T28-T31 results — closes #72
+- **Week:** post-T30
+- **Description:** `results.md` (T24) was written from T22 data. Add the T28 to T31 follow-up, above all the T30 Bfull\* confirmation on WoL genome queries, and update the Summary, Recommendation and Caveats. Docs only (user decision 2026-12-02, option A): the T30 tables are quoted from the checksum-verified `t30-final` archive with their sha256s; the 22 generated T22 tables and `tests/test_report.py` are unchanged.
+- **Deliverables:**
+  - [x] `results.md` Section 10: design and rule, B10k\* screen (T28/T29), Table 23 headline, Table 24 `bscampp` per region, COST rows, Table 25 cost (Xeon Gold 6242), T22 against T30
+  - [x] Summary bullet, Section 7 item 6 (recommendation: `bscampp` as the replacement candidate; adoption is the user's decision; licenses flagged only), Section 8 caveats (T30 queries reused, T22 against T30)
+- **Acceptance:** `pytest`, `ruff`, `snakemake --lint` pass; every T30 number in `results.md` matches the archived T30 outputs; T22 tables unchanged.
+- **Dependencies:** T24, T30
+
 ### T30: Bfull\* confirmation on `gg2-wol` (conditional on T28/T29) — closes #61
 - **Week:** post-T24
 - **Description:** Bfull\* confirmation on the T31 `gg2-wol` set (a fresh draw relative to T22, so confirmatory), with the criteria below fixed in the T31 PR, before any gg2-wol data exists. Core arms (fixed now): sepp-prod, sepp-pinned, bscampp. Up to 2 extra challengers if their B10k\* full-length within-3 lower bound is above -2 pp, labelled "selected at B10k\* on the same queries" (not confirmatory; no query split). T28 result (2026-11-12): none qualify (best -4.4 pp); T28 S1 sepp-prod full-length peak 96 GiB x 2.9 = 278 GiB, under the stop. All place/align jobs run on one `highmem` CPU model, `cpu_model` recorded, cost compared only within it (T22: SEPP rows ran on Xeon 6242, challengers on EPYC 7302). Stop and ask if T28 S1 sepp-prod full-length peak x 2.9 exceeds 1,400 GB (T22: 102 GB at B10k\*, 277 GB at Bfull\* with 1,000 queries).
