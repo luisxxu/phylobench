@@ -40,6 +40,18 @@ B10K = 10_000
 
 # Genome-position held-out set (T31, docs/gg2.md): queries only from WoL genome leaves.
 WOL_LEAF = re.compile(r"^G\d{9}$")
+# T22 query sources (T33): 711 of the 1,000 T22 sources are MJ* UMI amplicons.
+QUERY_SOURCES = ("wol-genome", "mj-amplicon", "other")
+
+
+def query_source(name: str) -> str:
+    if WOL_LEAF.match(name):
+        return "wol-genome"
+    if name.startswith("MJ"):
+        return "mj-amplicon"
+    return "other"
+
+
 WOL_SEED = 2026
 WOL_MIN_ELIGIBLE = 5
 # Default clade counts; the S0 probe (docs/runbook-t31.md, P9) sets the final values.
