@@ -33,6 +33,22 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
 
 ### Post-T24 — Non-V4 regions and BSCAMPP follow-up
 
+---
+
+## Merged / Deferred
+
+- **T9: pplacer wrapper** — merged into T10.
+- **T11: pplacer-SCAMPP wrapper** — merged into T12.
+- **T13: BSCAMPP wrapper** — merged into T12.
+- **T17: RNAsim dataset** — deferred → optional *T17-lite* (one 10k panel, accuracy only) in W4 if on schedule; first cut otherwise. T16 simulated cross-check always runs.
+- **T20: SARS-CoV-2 dataset** — deferred out of this cycle (user decision); high-similarity bins are filled on 16S (design §4).
+
+---
+
+## Done
+
+<!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
 ### T30: Bfull\* confirmation on `gg2-wol` (conditional on T28/T29) — closes #61
 - **Week:** post-T24
 - **Description:** Bfull\* confirmation on the T31 `gg2-wol` set (a fresh draw relative to T22, so confirmatory), with the criteria below fixed in the T31 PR, before any gg2-wol data exists. Core arms (fixed now): sepp-prod, sepp-pinned, bscampp. Up to 2 extra challengers if their B10k\* full-length within-3 lower bound is above -2 pp, labelled "selected at B10k\* on the same queries" (not confirmatory; no query split). T28 result (2026-11-12): none qualify (best -4.4 pp); T28 S1 sepp-prod full-length peak 96 GiB x 2.9 = 278 GiB, under the stop. All place/align jobs run on one `highmem` CPU model, `cpu_model` recorded, cost compared only within it (T22: SEPP rows ran on Xeon 6242, challengers on EPYC 7302). Stop and ask if T28 S1 sepp-prod full-length peak x 2.9 exceeds 1,400 GB (T22: 102 GB at B10k\*, 277 GB at Bfull\* with 1,000 queries).
@@ -52,25 +68,9 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
   - [x] `phylobench.skeleton` + `skeleton_table.py` + tests
   - [x] `summaries.decision_table` / `headline` + `decision_table.py` + tests
   - [x] `docs/runbook-t30.md`, `design.md` section 3 skeleton sentence, `docs/cluster.md` highmem and NTasks facts
-  - [ ] Cluster run (user runs every command): `check_stage.py` PASS, NTasks == 1 on every srun step, `cpu_model` all Xeon Gold 6242, archive `t30-final`
-  - [ ] Result
+  - [x] Cluster run (2026-11-25; 134 jobs, `check_stage.py` PASS, 23.2 node-hours, 72 srun steps all NTasks 1, 72 cost rows all Xeon Gold 6242; archive `t30-final`)
+  - [x] Result (`docs/runbook-t30.md`): `sepp-pinned` and `bscampp` are both **as accurate as production SEPP** at Bfull\* (bscampp full-length -0.0010, lower -0.0193; V4-150 +0.0692, lower +0.0535; non-inferior in all 9 regions). `bscampp` full-length e2e 2,239 s and 23 GB against 8,806 s and 280 GB for `sepp-prod` (Xeon 6242). `apples2` convert DNF (guppy negative internal edge), as in T22
 - **Dependencies:** T28, T29, T31
-
----
-
-## Merged / Deferred
-
-- **T9: pplacer wrapper** — merged into T10.
-- **T11: pplacer-SCAMPP wrapper** — merged into T12.
-- **T13: BSCAMPP wrapper** — merged into T12.
-- **T17: RNAsim dataset** — deferred → optional *T17-lite* (one 10k panel, accuracy only) in W4 if on schedule; first cut otherwise. T16 simulated cross-check always runs.
-- **T20: SARS-CoV-2 dataset** — deferred out of this cycle (user decision); high-similarity bins are filled on 16S (design §4).
-
----
-
-## Done
-
-<!-- Move tickets here once merged. Keep the T{N} prefix. -->
 
 ### T29: Accuracy levers at B10k\* — closes #60
 - **Week:** post-T24
