@@ -15,10 +15,13 @@ PYTHONPATH=src python workflow/scripts/report_tables.py --results results --past
 PHYLOBENCH_RESULTS=results PYTHONPATH=src pytest tests/test_report.py
 ```
 
+Section 10 (the T28 to T31 follow-up on WoL genome queries) quotes its tables from the T30 archive instead; they are not generated or tested.
+
 Figures (`results/figures/<name>.png`) are not committed; they are illustrative and every claim here rests on a table. Rebuild them with the plot command in `README.md`.
 
 ## 1. Summary
 
+- **Update (T30, Section 10).** On a second held-out set of 3,000 WoL genome queries, under a rule pre-registered before that data existed (within 3 edges of the truth, non-inferiority margin -2 pp, at full-length and V4-150), `bscampp` is **as accurate as production SEPP at Bfull\*** (Table 23), non-inferior in all nine regions (Table 24), and on the same CPU takes 0.25 of SEPP's end-to-end time and 0.08 of its peak memory at full-length (Table 25). The T22 bullets below are unchanged; how the two runs relate is in Section 10.
 - At the production reference size (Bfull\*, about 320k leaves) no arm passes the pre-registered gate "as accurate as production SEPP" (Table 5). `sepp-pinned`, which runs the same SEPP with a newer pplacer, also fails all nine regions there, so at these sample sizes the gate cannot be passed even by a near-identical tool (Tables 3 and 5). This report calls no arm equivalent to SEPP at Bfull\*; it gives effect sizes with confidence intervals (Section 3).
 - At B10k\* (10k leaves), `bscampp` and `epa-ng-scampp` pass the gate in 5 of the 6 regions with at least 200 queries and `pplacer-scampp` in 4 of 6 (Table 3); the simulated cross-check agrees (Table 6). `apples2`, `dipper-m`, `dipper-m-gpu` and `dipper-r` pass none of the gg2 regions at either size (Tables 3, 4, 5).
 - At Bfull\* full-length, the three SCAMPP-family arms have about 2 edges more mean error than SEPP, with intervals that exclude 0 (Table 5).
@@ -489,10 +492,14 @@ Basis: accuracy, runtime and memory only, read from the tables cited. Licenses a
 
 4. **GPU.** `dipper-m-gpu` is among the cheapest placers (0.06 to 0.22 of SEPP end to end; Tables 13 to 20) but fails the accuracy gate, so it is reported beside the CPU ranking and does not compete in it.
 
-5. **Conclusion.** This benchmark does not show that any arm is as accurate as production SEPP at Bfull\*, and at full-length the SCAMPP-family arms are about 2 edges worse on average there. It therefore does not support replacing production SEPP at the production reference size on accuracy. On B10k\* evidence and cost only (not as a Bfull\* pick), `bscampp` is the candidate to evaluate further, because it clears the gate at B10k\* in as many regions as any other challenger and is the cheapest of them. Whether about 2 edges of extra mean error at Bfull\* full-length (median 1.5 against 1.0; Table 7) is acceptable for the lab's use is a decision for the user that this report does not make.
+5. **Conclusion (T22, superseded by item 6 at Bfull\*).** On the T22 `gg2` set this benchmark does not show that any arm is as accurate as production SEPP at Bfull\*, and at full-length the SCAMPP-family arms are about 2 edges worse on average there. On B10k\* evidence and cost, `bscampp` was the candidate to evaluate further (Tables 3, 13 to 20, 7).
+
+6. **Recommendation after T30 (Section 10).** `bscampp` (with the `hmmalign` alignment, as benchmarked) is the recommended replacement candidate for production SEPP. Under the pre-registered T30 rule it is as accurate as production SEPP at Bfull\* (non-inferior at full-length and V4-150, Table 23; all nine regions, Table 24), and it is the cheapest arm that is: 0.25 of SEPP's end-to-end time and 0.08 of its peak memory at full-length on the same CPU (Table 25). Its full-length pass is narrow (lower bound -0.0193 against the -0.02 margin). Two limits stay with it: T30 is confirmatory in the backbone but reuses the T28/T29 queries, and on the T22 `gg2` set `bscampp` was about 2 edges worse at Bfull\* full-length (Table 5), a difference this report does not explain (Section 10). `sepp-pinned` also meets the T30 headline; it is the version-drift control, not a cheaper alternative. Licenses are flagged in Section 9 and played no part (`bscampp` executes EPA-ng, AGPL-3). Whether to adopt it in Qiita / QIIME 2 is the user's decision.
 
 ## 8. Caveats
 
+- **T30 queries**: T30 (Section 10) is confirmatory in the backbone only: its 3,000 WoL genome queries are the ones T28 and T29 used at B10k\*, and the regions and the decision rule were fixed before any `gg2-wol` data existed. Truth is the G-leaf genome position in GG2; whether uDance kept the WoL2 topology fixed is UNVERIFIED.
+- **T22 against T30**: the two runs use different held-out sets, different pruned backbones and different rules (0.25-edge mean gate against within-3 non-inferiority); their `bscampp` full-length results disagree (Section 10). Neither set is shown to match the lab's amplicon data.
 - **Model**: the shipped GTRCAT model has alpha = 1.0 and is used unchanged by every likelihood arm, as production SEPP does. It lowers absolute accuracy for all likelihood arms; the paired verdict against `sepp-prod` is unaffected (Tables 4, 5).
 - **Pruned Bfull\***: it is the shipped reference minus the held-out queries (about 3% smaller), not the production reference itself. Bfull\* and B10k\* are never pooled (Tables 4, 5).
 - **Truth bias**: GG2 truth was seeded by uDance (APPLES-2), so `apples2` gg2 results are optimistic; `apples2` still fails every gg2 region at B10k\* (Table 4). The non-uDance cross-check `sim10k` exists at B10k\* only (Table 6); there is no simulated check at Bfull\*, so Bfull\* results rest on gg2 truth alone.
@@ -533,3 +540,60 @@ Flagged only, from `LICENSES.md`; no analysis, and licenses played no part in an
 | TreeCluster | 1.0.5 | GPL-3 | itself | GPL-3 |
 | raxml-ng | 2.0.3 | AGPL-3 | itself (CI model-parse check only; not in any arm's run path) | AGPL-3 |
 <!-- /table -->
+
+## 10. Bfull\* confirmation on WoL genome queries (T28 to T31)
+
+Sections 1 to 9 rest on T22. This section adds the follow-up run on a second held-out set and is the basis for the updated recommendation in Section 7. Its tables are **quoted, not generated**: they are copied from the checksum-verified T30 outputs (T30 archive git `8ab2fac`, `/ddn_scratch/lxxu/phylobench-archive/t30-final/`), and `tests/test_report.py` does not check them. Run records: `docs/runbook-t28.md`, `docs/runbook-t29.md`, `docs/runbook-t30.md`, `docs/runbook-t31.md`.
+
+T30 source files (sha256, as in `t30-final/SHA256SUMS`):
+
+- `d546831218ad2a6489a4b6a3d759ba843cbead6d7b6182c5ffbca68fabb82487` `t30-decision.txt`
+- `7605bd572ef0a3eaa6fe3cd85b0ac371178838151838da593667e2516dbb97b9` `t30-cost.txt`
+- `6f2f8097a84ac852433774cea8d6e6d83711218929a30f04413595727abe5a89` `t30-within3.txt`
+- `d176b9b5a47e37e84118805b7c08b1b783dee00deb583bd6545773996d537d4c` `t30-skeleton-within0.txt`
+- `9accfa58d6e225be4ffaeddb2979f6e19dc7061cb91ca452016a48b3cdd2e569` `runs.tsv`
+- `93ed4034c2c926cb65edba97482baf1baee7d9a6266c7f995628fe5657ef9b5f` `accuracy.tsv`
+
+**Design.** `gg2-wol` (T31) holds out 3,000 WoL genome leaves (`^G\d{9}$`) from the same shipped GG2 reference, with new Bfull\* and B10k\* backbones pruned from it; truth is the G-leaf genome position in GG2. The nine regions were frozen by T28 (full-length, V4-150, V3-V4, V1-V2, V1-V3, V4-V5, V5-V6, V6-V8, and `V7-V9c`, a column-window proxy for V7-V9). The decision rule was fixed in T31 before any `gg2-wol` data existed (`design.md` section 3): per region, the paired difference in the fraction of queries placed within 3 edges of the truth (challenger minus `sepp-prod`), cluster bootstrap over held-out groups (B = 10,000, seed 0), **non-inferior** iff the one-sided 95% lower bound is above -2 percentage points; the headline "as accurate as production SEPP" needs non-inferiority at both full-length and V4-150. This is a different rule from the 0.25-edge mean gate of Sections 3 to 7. Every cost row ran on one CPU model (Intel Xeon Gold 6242, 16 threads).
+
+**Screen at B10k\* (T28, T29, exploratory).** No challenger was non-inferior at full-length: `bscampp` -0.030 (lower bound -0.052), `epa-ng-scampp` and `pplacer-scampp` -0.023 (-0.044); all were non-inferior on V4-150 (`docs/runbook-t28.md`). Raising BSCAMPP's subtree size to 5000 gained +0.016 at full-length (lower +0.0068); UPP alignment did not show a gain (+0.0047, lower -0.0007) and could not be sized at Bfull\* (`docs/runbook-t29.md`).
+
+**Table 23.** T30 headline, core arms, gg2-wol Bfull\* (from `t30-decision.txt`; within-3 difference against `sepp-prod`, one-sided 95% lower bound in brackets).
+
+| arm | full-length | V4-150 | headline |
+|---|---|---|---|
+| `sepp-pinned` | -0.0003 (-0.0013) | -0.0007 (-0.0041) | as accurate as production SEPP |
+| `bscampp` | -0.0010 (-0.0193) | +0.0692 (+0.0535) | as accurate as production SEPP |
+
+**Table 24.** T30 `bscampp` in the other regions (from `t30-decision.txt`; within-3 difference with lower bound; mean edge-distance difference with 95% CI, descriptive).
+
+| region (n) | within-3 | mean edge distance |
+|---|---|---|
+| V3-V4 (2,542) | +0.0330 (+0.0183) | -0.99 [-1.47, -0.51] |
+| V1-V2 (2,119) | +0.0562 (+0.0408) | -4.01 [-5.52, -2.73] |
+| V1-V3 (2,058) | +0.0292 (+0.0078) | -1.59 [-2.26, -0.99] |
+| V4-V5 (2,622) | +0.0378 (+0.0219) | -1.10 [-1.95, -0.32] |
+| V5-V6 (1,913) | +0.0575 (+0.0374) | -2.71 [-3.80, -1.80] |
+| V6-V8 (2,354) | +0.0336 (+0.0175) | -0.35 [-1.11, +0.48] |
+| V7-V9c (2,626) | +0.0286 (+0.0045) | -0.92 [-1.64, -0.26] |
+
+`bscampp` is non-inferior in all nine regions and its lower bound is above 0 in every amplicon region. At full-length its mean edge-distance difference is -0.02 [-0.34, +0.30] and at V4-150 -2.64 [-3.47, -1.89] (`t30-decision.txt`). `sepp-pinned` is within 0.2 pp of `sepp-prod` in every region (`t30-within3.txt`). The skeleton exact-edge difference (G-only tree, descriptive) agrees: `bscampp` +0.0030 (-0.0133) at full-length and +0.0781 (+0.0657) at V4-150 (`t30-skeleton-within0.txt`).
+
+COST arms (accuracy descriptive, never a verdict; `t30-decision.txt`): at full-length `pplacer-scampp` +0.0077 (-0.0092), `epa-ng-scampp` +0.0020 (-0.0163), `bscampp-b5000` -0.0010 (-0.0196), `apples2` -0.3597 (-0.3900), `dipper-m` -0.5523 (-0.5833); at V4-150 the first three are between +0.060 and +0.075 with lower bounds above +0.04, `apples2` -0.0666, `dipper-m` -0.4606.
+
+**Table 25.** T30 cost, gg2-wol Bfull\*, all on Intel Xeon Gold 6242 with 16 threads (from `t30-cost.txt`; end to end = align + place + convert, s; peak memory, GB).
+
+| arm | full-length e2e | full-length peak | V4-150 e2e | V4-150 peak |
+|---|---|---|---|---|
+| `sepp-prod` | 8,806 | 280 | 1,917 | 40 |
+| `sepp-pinned` | 8,379 | 289 | 1,707 | 40 |
+| `bscampp` | 2,239 | 23 | 722 | 12 |
+| `bscampp-b5000` | 2,026 | 57 | 441 | 27 |
+| `epa-ng-scampp` | 3,213 | 48 | 1,316 | 30 |
+| `pplacer-scampp` | 5,950 | 49 | 1,703 | 23 |
+| `dipper-m` | 813 | 3 | 377 | 3 |
+| `apples2` | DNF (convert) | 15 | DNF (convert) | 9 |
+
+On the same CPU, `bscampp` takes 0.25 of `sepp-prod`'s end-to-end time and 0.08 of its peak memory at full-length, and 0.38 and 0.31 at V4-150; in the other seven regions it takes 456 to 841 s against 1,840 to 2,925 s (`t30-cost.txt`). `bscampp`'s time includes its `hmmalign` step (380 s at full-length). The `apples2` conversion failed in both cells (`guppy tog`: negative internal edge, as in T22); its placements are scored.
+
+**Reading T22 and T30 together.** On the T22 `gg2` held-out set, `bscampp` was about 2 edges worse than SEPP on average at Bfull\* full-length (+2.26 [+1.44, +3.12], Table 5); on the WoL genome queries of T30 the same difference is -0.02 [-0.34, +0.30]. The two runs differ in query set (any held-out GG2 leaf, 1,000 at full-length, against WoL genome leaves only, 3,000), in the Bfull\* backbone pruned from them, and in the rule. This report does not explain the difference and does not say which query set is closer to the lab's data. Under the 0.25-edge mean gate of Section 3, T30's full-length `bscampp` interval (upper limit +0.30) would still not pass.
