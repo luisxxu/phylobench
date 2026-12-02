@@ -33,6 +33,15 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
 
 ### Post-T24 — Non-V4 regions and BSCAMPP follow-up
 
+### T33: Split the T22 bscampp gap by query source (exploratory) — closes #74
+- **Week:** post-T32
+- **Description:** T22 found `bscampp` +2.26 [+1.44, +3.12] edges worse than `sepp-prod` at gg2 Bfull\* full-length (`results.md` Table 5); T30 found it equal on WoL genome queries (`results.md` Section 10). 711 of the 1,000 T22 sources are `MJ*` UMI amplicons, closer to what Qiita users place. Re-read the existing T22 `accuracy.tsv` split by query source (`gg2.query_source`: `wol-genome` `^G\d{9}$`, `mj-amplicon` `MJ*`, `other`): per source, backbone, region and arm, the within-3 difference against `sepp-prod` (cluster bootstrap, as T30) and the mean edge-distance difference (per-query bootstrap, as T22). No new placement run. **Exploratory**: the split was chosen after seeing T22 and T30; descriptive, never a verdict.
+- **Deliverables:**
+  - [x] `gg2.query_source`, `summaries.source_split`, `workflow/scripts/source_split_table.py`, `tests/test_source_split.py`
+  - [ ] Cluster run on the T22 archive (user runs every command; T22 `accuracy.tsv` sha256 checked against `results.md`)
+  - [ ] Result in `results.md` Section 10 and here
+- **Dependencies:** T22, T30, T32
+
 ---
 
 ## Merged / Deferred

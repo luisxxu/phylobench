@@ -3,6 +3,8 @@
 import numpy as np
 import pandas as pd
 
+from phylobench.gg2 import QUERY_SOURCES, query_source
+
 CELL_KEYS = ["dataset", "backbone", "region", "aln", "arm"]
 BIN_ORDER = ["<75", "75-80", "80-85", "85-90", "90-95", "95-97", "97-99", "99-99.9"]
 BIN_ORDER.append(">=99.9")
@@ -352,3 +354,24 @@ def end_to_end(runs: pd.DataFrame) -> pd.DataFrame:
         "e2e_status",
     ]
     return out[columns].reset_index(drop=True)
+
+
+def source_split(accuracy: pd.DataFrame, groups: pd.Series) -> pd.DataFrame:
+    """Within-k and mean edge-distance differences against sepp-prod per query source.
+
+    Exploratory (T33): the split was chosen after T22 and T30; no verdict.
+    """
+    keys = ["dataset", "backbone", "region", "aln", "arm"]
+    source = accuracy["query"].map(query_source)
+    rows = []
+    for name in QUERY_SOURCES:
+        part = accuracy[source == name]
+        if part.empty:
+            continue
+        within = within_k_difference(part, groups)[
+            [*keys, "n", "n_clusters", "diff", "lower"]
+        ].rename(columns={"diff": "within_diff", "lower": "within_lower"})
+        mean = verdict(part)[[*keys, "mean", "ci_lo", "ci_hi"]]
+        rows.append(within.merge(mean, on=keys).assign(source=name))
+    table = pd.concat(rows, ignore_index=True)
+    return table[["source", *table.columns.drop("source")]]
