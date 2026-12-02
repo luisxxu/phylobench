@@ -102,9 +102,9 @@ Bins are never pooled across backbones. These counts are advisory (window simila
 - Label hazard: `parse_lineages` maps dashes in taxonomy IDs to underscores, a mapping established for the `RS_`/`GB_`/`G` labels. An MJ tree label that contains a dash would have no lineage key, count as "no taxon" and break monophyly of every clade above it (`heldout.monophyletic_taxa`). S0 counts MJ leaves with no lineage (`wol.mj_label_counts`); more than 1% is a REVIEW.
 - Regions: V4-150 (primary) and full-length (secondary). MJ amplicons lack the 27F and 1492R sites (V1-V2, V1-V3 and V7-V9 keep only 153, 144 and 46 of the 1,000 T22 sources), so no other region is run. V4-150 must be primer-matched (515F and 806R both present; `regions.amplicon_span`) on at least 80% of MJ rows; below that the stage stops and the user is asked (no `V4-150c` fallback: it is a column-window proxy, not an amplicon).
 
-### What the truth is (UNVERIFIED until read)
+### What the truth is (read by the user, 2026-12-02)
 
-Source: McDonald et al. 2023, Greengenes2, <https://pmc.ncbi.nlm.nih.gov/articles/PMC10818020/>, Methods, "Phylogeny construction"; fetched 2026-12-02 by the Planner. **UNVERIFIED until the user has read the passage.** Two short quotes, the rest is a summary:
+Source: McDonald et al. 2023, Greengenes2, <https://pmc.ncbi.nlm.nih.gov/articles/PMC10818020/>, Methods, "Phylogeny construction"; fetched 2026-12-02 by the Planner. **The user read the passage and confirmed labelling (A) on 2026-12-02 ("GO, (A) stands").** Two short quotes, the rest is a summary:
 
 > "we kept the backbone tree (inferred using genomic data) fixed."
 

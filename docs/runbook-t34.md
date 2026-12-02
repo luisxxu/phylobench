@@ -142,7 +142,7 @@ Stop here and wait for the user's go or stop on T0 and G1 to G5. No build before
 
 ### S0 result
 
-User ran on Barnacle at `741203d` (2026-12-02); targeted tests 63 passed. Verdicts: **G1 to G4 GO**; G5 GO from the T30 preflight (2026-11-24: `highmem` = `b-cn-25`, `b-cn-26`, both Intel Xeon Gold 6242).
+User ran on Barnacle at `741203d` (2026-12-02); targeted tests 63 passed. User's decision: **GO, truth labelling (A) stands** ("GO, (A) stands"). Verdicts: **G1 to G4 GO**; G5 GO from the T30 preflight (2026-11-24: `highmem` = `b-cn-25`, `b-cn-26`, both Intel Xeon Gold 6242).
 
 | Check | Result |
 |---|---|
