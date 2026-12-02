@@ -216,3 +216,18 @@ def test_gg2_wol_cells_plan_their_own_build_and_ref_prep(repo):
     ]
     assert planned["evaluate"]
     assert all("/gg2-wol/" in p for p in planned["evaluate"])
+
+
+def test_gg2_mj_cells_plan_their_own_build(repo):
+    (repo / "mj.yaml").write_text(
+        "datasets: [gg2-mj]\nbackbones: [Bfull]\nregions: [V4-150]\nalns: [hmmalign]\n"
+    )
+    planned = dry_run(repo, "mj.yaml")
+    assert "data/gg2-mj/MANIFEST.tsv" in planned["gg2_mj_build"]
+    assert "gg2_build" not in planned and "gg2_wol_build" not in planned
+    assert planned["hmmbuild"] == [
+        "results/gg2-mj/Bfull/align/backbone.hmm",
+        "results/gg2-mj/Bfull/align/hmmbuild.run.json",
+    ]
+    assert planned["evaluate"]
+    assert all("/gg2-mj/" in p for p in planned["evaluate"])

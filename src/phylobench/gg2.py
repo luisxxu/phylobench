@@ -61,6 +61,16 @@ WOL_N_QUERIES_FALLBACK = 2000
 WOL_MIN_GENOMES = 10_000
 WOL_MIN_GENOMES_FALLBACK = 6_000
 
+# Amplicon held-out set (T34, docs/gg2.md): queries only from MJ* UMI amplicon leaves.
+MJ_SEED = 2034
+MJ_MIN_ELIGIBLE = 5
+MJ_RANKS = {1: 6, 2: 9, 3: 12, 4: 18, 5: 18}
+MJ_PER_CLADE = 25
+MJ_N_QUERIES = 10_000
+MJ_N_QUERIES_FALLBACK = 6_000
+MJ_MIN_AMPLICONS = 100_000
+MJ_MIN_AMPLICONS_FALLBACK = 60_000
+
 MANIFEST_COLUMNS = (
     "kind", "backbone", "region", "bin", "path", "n", "sha256", "flagged"
 )  # fmt: skip
@@ -177,6 +187,32 @@ def wol_options(labels: Iterable[str]) -> dict:
         "rank_counts": WOL_RANKS,
         "n_queries": wol_n_queries(len(eligible)),
         "seed": WOL_SEED,
+    }
+
+
+def mj_n_queries(n_amplicons: int) -> int:
+    """Query count of the amplicon set (G1); ValueError below the floor."""
+    if n_amplicons >= MJ_MIN_AMPLICONS:
+        return MJ_N_QUERIES
+    if n_amplicons >= MJ_MIN_AMPLICONS_FALLBACK:
+        return MJ_N_QUERIES_FALLBACK
+    raise ValueError(
+        f"STOP (G1): {n_amplicons} MJ leaves, need >= {MJ_MIN_AMPLICONS_FALLBACK}"
+    )
+
+
+def mj_options(labels: Iterable[str]) -> dict:
+    """`choose_seeded_groups` options of the amplicon set."""
+    eligible = frozenset(
+        label for label in labels if query_source(label) == "mj-amplicon"
+    )
+    return {
+        "eligible": eligible,
+        "min_eligible": MJ_MIN_ELIGIBLE,
+        "rank_counts": MJ_RANKS,
+        "n_queries": mj_n_queries(len(eligible)),
+        "per_clade": MJ_PER_CLADE,
+        "seed": MJ_SEED,
     }
 
 

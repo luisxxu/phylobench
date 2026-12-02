@@ -34,7 +34,7 @@ def cells(arm, aln, edge_dist):
     )
 
 
-def run(tmp_path):
+def run(tmp_path, *extra):
     good, bad = [0.0] * 8, [9.0] * 8
     accuracy = pd.concat(
         [
@@ -57,7 +57,7 @@ def run(tmp_path):
             sys.executable, str(SCRIPT), str(tmp_path / "t30.yaml"),
             "--accuracy", str(tmp_path / "accuracy.tsv"),
             "--skeleton", str(tmp_path / "skeleton.tsv"),
-            "--heldout", str(tmp_path / "heldout.tsv"),
+            "--heldout", str(tmp_path / "heldout.tsv"), *extra,
         ],
         capture_output=True,
         text=True,
@@ -81,3 +81,13 @@ def test_skeleton_columns_are_labelled_descriptive_exact_edge(tmp_path):
     result = run(tmp_path)
     assert "descriptive (skeleton exact-edge)" in result.stdout
     assert "undecidable" in result.stdout
+
+
+def test_headline_regions_flag_limits_the_headline_to_those_regions(tmp_path):
+    result = run(tmp_path, "--headline-regions", "V4-150")
+    assert result.returncode == 0, result.stderr
+    headline = result.stdout.split("headline", 1)[1]
+    assert "verdict_V4-150" in headline and "verdict_full-length" not in headline
+    assert "not shown" in headline
+    default = run(tmp_path).stdout.split("headline", 1)[1]
+    assert "verdict_full-length" in default

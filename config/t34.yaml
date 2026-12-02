@@ -1,0 +1,10 @@
+# T34 on gg2-mj at Bfull* only (docs/runbook-t34.md). 5 cells: raw/sepp-prod (reference) and
+# hmmalign/bscampp x {full-length, V4-150}, raw/sepp-pinned (version-drift control) at V4-150 only.
+# No COST arm, no other region (MJ amplicons lack the 27F/1492R sites).
+datasets: [gg2-mj]
+backbones: [Bfull]
+regions: [full-length, V4-150]
+alns: [hmmalign]
+exclude:
+  - {arm: [pplacer, epa-ng, dipper-r, dipper-m, dipper-m-gpu, pplacer-scampp, epa-ng-scampp, bscampp-b5000, apples2]}
+  - {arm: [sepp-pinned], region: [full-length]}

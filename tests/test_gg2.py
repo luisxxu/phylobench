@@ -14,6 +14,10 @@ from tree_helpers import coalescent_tree
 from phylobench.accuracy import prepare_backbone, true_positions
 from phylobench.gg2 import (
     MANIFEST_COLUMNS,
+    MJ_MIN_ELIGIBLE,
+    MJ_PER_CLADE,
+    MJ_RANKS,
+    MJ_SEED,
     WOL_LEAF,
     WOL_MIN_ELIGIBLE,
     WOL_RANKS,
@@ -25,6 +29,8 @@ from phylobench.gg2 import (
     duplicate_rows,
     file_row,
     heldout_rows,
+    mj_n_queries,
+    mj_options,
     near_identical,
     parse_lineages,
     reference_tree,
@@ -338,6 +344,35 @@ def test_wol_options_follow_the_g1_thresholds():
     assert wol_options(labels(6000))["n_queries"] == 2000
     with pytest.raises(ValueError, match="STOP"):
         wol_options(labels(5999))
+
+
+@pytest.mark.parametrize(
+    ("n_amplicons", "n_queries"),
+    [(100_000, 10_000), (99_999, 6_000), (60_000, 6_000)],
+)
+def test_mj_n_queries_follows_the_g1_thresholds(n_amplicons, n_queries):
+    assert mj_n_queries(n_amplicons) == n_queries
+
+
+def test_mj_n_queries_stops_below_the_floor():
+    with pytest.raises(ValueError, match=r"STOP \(G1\)"):
+        mj_n_queries(59_999)
+
+
+def test_mj_options_select_mj_leaves_with_the_pre_registered_draw():
+    labels = [f"MJ{i:06d}" for i in range(60_000)] + ["G000000001", "RS_GCF_1", "x"]
+    options = mj_options(labels)
+    assert options["eligible"] == frozenset(labels[:60_000])
+    assert options["n_queries"] == 6_000
+    assert options["seed"] == MJ_SEED == 2034
+    assert options["rank_counts"] == MJ_RANKS == {1: 6, 2: 9, 3: 12, 4: 18, 5: 18}
+    assert options["min_eligible"] == MJ_MIN_ELIGIBLE == 5
+    assert options["per_clade"] == MJ_PER_CLADE == 25
+    assert mj_options(labels + [f"MJ9{i:05d}" for i in range(40_000)])["n_queries"] == (
+        10_000
+    )
+    with pytest.raises(ValueError, match="STOP"):
+        mj_options(labels[:59_999])
 
 
 def test_choose_seeded_groups_with_eligible_queries_only_eligible_leaves():

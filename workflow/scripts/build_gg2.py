@@ -18,6 +18,7 @@ from phylobench.gg2 import (
     choose_seeded_groups,
     file_row,
     heldout_rows,
+    mj_options,
     parse_lineages,
     reference_tree,
     region_bins,
@@ -48,8 +49,12 @@ def main():
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--mem-mb", type=int, required=True)
     parser.add_argument("--b10k", type=int, default=B10K)
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
         "--wol", action="store_true", help="queries only from WoL genome leaves (T31)"
+    )
+    source.add_argument(
+        "--mj", action="store_true", help="queries only from MJ* amplicon leaves (T34)"
     )
     args = parser.parse_args()
 
@@ -62,7 +67,11 @@ def main():
     if needed_mb > args.mem_mb:
         sys.exit(f"need {needed_mb:.0f} MB for similarity, only {args.mem_mb} MB given")
 
-    options = wol_options(seqs) if args.wol else {}
+    options = {}
+    if args.wol:
+        options = wol_options(seqs)
+    elif args.mj:
+        options = mj_options(seqs)
     groups, queries, seeds = choose_seeded_groups(tree, seqs, lineages, **options)
     held_out = {m for g in groups for m in g.members}
     log(f"held out {len(held_out)} leaves, {len(queries)} queries, {len(seeds)} seeded")

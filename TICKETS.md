@@ -33,6 +33,43 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
 
 ### Post-T24 — Non-V4 regions and BSCAMPP follow-up
 
+### T34: Amplicon held-out test (`gg2-mj`), V4-150 primary — closes #77
+- **Week:** post-T33
+- **Description:** T33 (exploratory) found the T22 `bscampp` full-length gap sits on `MJ*` UMI amplicon queries (+2.31 [+1.44, +3.16] edges, `results.md` Table 26) and that amplicon non-inferiority at V4-150 was not shown (lower bound -0.067, n = 656, 378 clusters). T34 is the pre-registered test: a new held-out set whose queries are only `MJ*` amplicon leaves of the shipped GG2 2022.10 reference. Dataset key `gg2-mj` (`data/gg2-mj/{Bfull,B10k}`), never pooled with `gg2` or `gg2-wol`. Design: `design.md` sections 3, 4, 9; procedure: `docs/gg2.md`; cluster steps and S0 gates: `docs/runbook-t34.md`. **The choice of V4-150 as the primary region was made after seeing T33; it is justified by use case (Qiita ASVs are V4-150-like) and is not blind.** Full-length is a pre-registered secondary reported with equal prominence.
+- **Truth wording (user, 2026-12-02, Q1 A):** "MJ-leaf 16S position in GG2 (uDance)". The published GG2 method puts new full-length 16S sequences, MJ leaves among them, into a fixed genome backbone with uDance (an ML inference that, unlike placement, also infers the relationship of existing sequences); the passage is quoted in `docs/gg2.md` and is UNVERIFIED until the user has read it. The truth is not independent of 16S signal, and GG2 truth was seeded by uDance, which used APPLES-2: the apples2 caveat stays on every row.
+- **Pre-registration (frozen in PR1, before any gg2-mj data exists):**
+  - Data `gg2-mj`; queries, singletons and >=99.9 seeds only `gg2.query_source == "mj-amplicon"`. Seed 2034. N = 10,000; 6,000 if 60,000 <= MJ leaves < 100,000; STOP if < 60,000 (G1).
+  - Clades: monophyletic taxa of 25 to 2,000 leaves with >= 5 MJ members, held out whole; up to 25 MJ members per clade are queries; clade counts phylum 6, class 9, order 12, family 18, genus 18 (`MJ_RANKS`; S0 may change them only under G3). Singletons = N minus the clade queries. Bfull\* = shipped minus held-out leaves, duplicate rows removed. No T22 query is excluded by design; the overlap with `data/gg2/heldout.tsv` is reported, not excluded. B10k\* is a by-product of the shared build script and is never run.
+  - Cells (5): `raw/sepp-prod` (reference) and `hmmalign/bscampp` at V4-150 and full-length; `raw/sepp-pinned` (version-drift control) at V4-150 only. Bfull\* only. No COST arm, no other region (MJ amplicons lack 27F/1492R). All place, align and convert jobs on `highmem` (Xeon Gold 6242), 16 threads, one task.
+  - **Primary:** `hmmalign/bscampp` minus `raw/sepp-prod` at V4-150, paired difference in the fraction of queries within 3 edges (`summaries.within_k_difference`); cluster bootstrap over held-out groups (a clade is one cluster, a singleton its own), B = 10,000, seed 0; an unplaced or DNF challenger query is a miss; a DNF reference makes it undecidable; **non-inferior** iff the one-sided 95% lower bound is above -0.02.
+  - **Headline wording:** "as accurate as production SEPP on amplicon queries at V4-150" iff non-inferior; else "not shown" or "undecidable". The wording always states the query mix (up to about 16% held-out-clade queries, the rest singleton MJ leaves whose near neighbours stay in the backbone) and the truth caveat.
+  - **Secondary:** the same statistic at full-length, reported with equal prominence. **Control:** `sepp-pinned` minus `sepp-prod` at V4-150.
+  - **Descriptive (no verdict):** mean edge-distance difference with a per-query bootstrap CI; the 0.25-edge gate printed "undecidable"; the G-only skeleton exact-edge (k = 0) difference; per-similarity-bin tables (the low-similarity bins are the clade queries; bins under 100 queries are flagged, never padded; never pooled across backbone sizes); exclusions; cost (Xeon 6242).
+  - **S0 stop/go (read-only probe `probe_wol.py --source mj`):** T0 informational archive read (T33 apples2 amplicon rows; never decides). G1 MJ >= 100,000 -> N 10,000; 60,000 to 99,999 -> 6,000; below -> STOP. G2 human review of the MJ label shapes plus the count of MJ leaves with no lineage (> 1% is REVIEW); STOP if one record is split into copies. G3 STOP if the draw fails, `singletons_ok` is false or clade queries < 200 (each drawn clade gives >= 5); a per-rank shortfall changes `MJ_RANKS` in PR1. G4 V4-150 primer-matched (515F and 806R both present, first 150 nt after 515F) on >= 80% of MJ rows, else STOP and ask the user (no column-window fallback; `V4-150c` is a proxy, not an amplicon). G5 all highmem nodes Xeon Gold 6242, else pin the node.
+  - No interim looks, no reruns. OOM or timeout is a DNF row. Stop at 80 node-hours.
+  - **Power (UNVERIFIED, arithmetic only; no power gate):** SE of the within-3 difference from T33 (n 656, 378 clusters, SE 0.0371) and T30 (V4-150 n 2,703, SE 0.0095); P(non-inferior) = Phi((true diff + 0.02) / SE - 1.645). At N = 10,000 (V4-150 n about 9,230; up to 1,575 clade queries, about 16% of N): SE 0.0099 (conservative, T33 design effect) to 0.0051 (optimistic, T30); power at true diff 0: 0.65 to 0.99; at -0.006 (T33 point estimate): 0.41 to 0.86. A variance split (singleton variance 0.25, an upper bound; clade queries at T33's n x SE^2 = 0.90) gives SE about 0.0062, power 0.94 at 0 and 0.73 at -0.006 with all 1,575 clade queries drawn (0.96 and 0.78 at 945; the singleton variance is UNVERIFIED). Power at full-length (n 10,000) 0.68 to 0.99 at diff 0, about 0.01 if T33's -0.025 is real. At N = 6,000 (fallback; V4-150 n 5,538, clade share up to 26%): SE 0.0127 to 0.0066, power 0.47 to 0.92 at diff 0. Expected power at V4-150 is reported as the range 0.4 to 0.99.
+  - **Outcome mapping into `results.md` (PR2):** non-inferior -> "bscampp is the recommended replacement candidate for V4 amplicon placement, under the truth caveat and the stated query mix; the full-length amplicon result is stated beside it"; not shown -> "amplicon non-inferiority not shown; effect and CI reported; recommendation stays limited to genome-derived queries"; undecidable is reported as such. Adoption is the user's decision; licenses are flagged only (bscampp executes EPA-ng, AGPL-3).
+- **Plan review (user-approved 2026-12-02, "Approve, cap 25"):**
+  - Q1 truth label: (A) "MJ-leaf 16S position in GG2 (uDance)" with the circularity and apples2 caveats; switch to "concordance" wording only if the user reads the paper passage differently.
+  - Q2 headline region: V4-150 alone, disclosed as chosen after T33; full-length secondary, equally prominent.
+  - Q3 N: 10,000; fallback 6,000; STOP below 60,000 MJ leaves.
+  - Q4 per-clade cap: **25** (not 5), ranks 6/9/12/18/18, `MJ_PER_CLADE = 25`; up to 63 x 25 = 1,575 clade queries, about 16% of N = 10,000.
+  - Q5 COST arms: none.
+  - Q6 `sepp-pinned`: V4-150 only; 5 cells (`exclude` entry `{arm: [sepp-pinned], region: [full-length]}`).
+  - Q7 extra regions: none.
+  - Q8 B10k\*: built by the shared script, never run.
+  - Q9 T22 queries: not excluded; overlap reported.
+  - Q10 seed: 2034.
+  - Q11 T30 G-truth finding (G truth may be DEPP insertion into a fixed WoL2 backbone, UNVERIFIED): recorded in T34 docs and one caveat line in `results.md` Section 8; no T30 reanalysis.
+  - Q12 power gate: none.
+- **Deliverables:**
+  - [ ] PR1 (merges only after an S0 go): `gg2.py` MJ constants, `mj_n_queries`, `mj_options`; `build_gg2.py --mj`; `gg2_mj_build`; `wol.py` keyword-configurable `clade_capacity` / `dry_run_capacity`, MJ helpers and verdicts; `probe_wol.py --source mj`; `decision_table.py --headline-regions`; `config/t34.yaml`; tests (`tests/test_t34_config.py` and the extended gg2, wol, decision-table, DAG tests); `design.md`, `docs/gg2.md`, `docs/runbook-t34.md`
+  - [ ] Cluster (user runs): S0 probe, S1 build and prep, S2 run, tables, archive
+  - [ ] PR2: `results.md` section, Summary, Section 7 item 6 per the outcome mapping, Section 8 caveats; `docs/gg2.md` checksums; close out
+- **Acceptance:** `pytest`, `ruff`, `snakemake --lint` pass; `config/t34.yaml` plans exactly the 5 cells and the dry run counts in `docs/runbook-t34.md`; `eligible=None` still reproduces the T22 draw; a dry run of `data/gg2-mj/MANIFEST.tsv` plans `gg2_mj_build` and not `gg2_build`; PR1 merges only after an S0 go.
+- **Dependencies:** T22, T30, T31, T33
+- **Agent notes:** Cost (UNVERIFIED, from T22 and T30 Table 25): about 17 to 20 node-hours, stop 80 (T30 was 23.2 node-hours for 37 cells). The user runs everything on the cluster.
+
 ---
 
 ## Merged / Deferred
