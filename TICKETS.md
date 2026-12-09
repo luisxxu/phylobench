@@ -33,6 +33,22 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
 
 ### Post-T24 — Non-V4 regions and BSCAMPP follow-up
 
+---
+
+## Merged / Deferred
+
+- **T9: pplacer wrapper** — merged into T10.
+- **T11: pplacer-SCAMPP wrapper** — merged into T12.
+- **T13: BSCAMPP wrapper** — merged into T12.
+- **T17: RNAsim dataset** — deferred → optional *T17-lite* (one 10k panel, accuracy only) in W4 if on schedule; first cut otherwise. T16 simulated cross-check always runs.
+- **T20: SARS-CoV-2 dataset** — deferred out of this cycle (user decision); high-similarity bins are filled on 16S (design §4).
+
+---
+
+## Done
+
+<!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
 ### T34: Amplicon held-out test (`gg2-mj`), V4-150 primary — closes #77
 - **Week:** post-T33
 - **Description:** T33 (exploratory) found the T22 `bscampp` full-length gap sits on `MJ*` UMI amplicon queries (+2.31 [+1.44, +3.16] edges, `results.md` Table 26) and that amplicon non-inferiority at V4-150 was not shown (lower bound -0.067, n = 656, 378 clusters). T34 is the pre-registered test: a new held-out set whose queries are only `MJ*` amplicon leaves of the shipped GG2 2022.10 reference. Dataset key `gg2-mj` (`data/gg2-mj/{Bfull,B10k}`), never pooled with `gg2` or `gg2-wol`. Design: `design.md` sections 3, 4, 9; procedure: `docs/gg2.md`; cluster steps and S0 gates: `docs/runbook-t34.md`. **The choice of V4-150 as the primary region was made after seeing T33; it is justified by use case (Qiita ASVs are V4-150-like) and is not blind.** Full-length is a pre-registered secondary reported with equal prominence.
@@ -63,28 +79,13 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
   - Q11 T30 G-truth finding (G truth may be DEPP insertion into a fixed WoL2 backbone, UNVERIFIED): recorded in T34 docs and one caveat line in `results.md` Section 8; no T30 reanalysis.
   - Q12 power gate: none.
 - **Deliverables:**
-  - [ ] PR1 (merges only after an S0 go): `gg2.py` MJ constants, `mj_n_queries`, `mj_options`; `build_gg2.py --mj`; `gg2_mj_build`; `wol.py` keyword-configurable `clade_capacity` / `dry_run_capacity`, MJ helpers and verdicts; `probe_wol.py --source mj`; `decision_table.py --headline-regions`; `config/t34.yaml`; tests (`tests/test_t34_config.py` and the extended gg2, wol, decision-table, DAG tests); `design.md`, `docs/gg2.md`, `docs/runbook-t34.md`
-  - [ ] Cluster (user runs): S0 probe, S1 build and prep, S2 run, tables, archive
-  - [ ] PR2: `results.md` section, Summary, Section 7 item 6 per the outcome mapping, Section 8 caveats; `docs/gg2.md` checksums; close out
+  - [x] PR1 (merges only after an S0 go): `gg2.py` MJ constants, `mj_n_queries`, `mj_options`; `build_gg2.py --mj`; `gg2_mj_build`; `wol.py` keyword-configurable `clade_capacity` / `dry_run_capacity`, MJ helpers and verdicts; `probe_wol.py --source mj`; `decision_table.py --headline-regions`; `config/t34.yaml`; tests (`tests/test_t34_config.py` and the extended gg2, wol, decision-table, DAG tests); `design.md`, `docs/gg2.md`, `docs/runbook-t34.md`
+  - [x] Cluster (user runs): S0 probe, S1 build and prep, S2 run, tables, archive
+  - [x] PR2: `results.md` Section 11 (Tables 27 to 29), Summary, Section 7 item 7 per the outcome mapping (item 6 kept for genome queries), Section 8 caveats; `docs/gg2.md` checksums; T30 runbook params note corrected; close out
+  - [x] Result (2026-12-05, at `ab7aef4`, 11.2 node-hours, no DNF; archive `t34-final/`): V4-150 `bscampp` minus `sepp-prod` within-3 +0.0276 (lower +0.0175), **non-inferior**: as accurate as production SEPP on amplicon queries at V4-150; full-length -0.0511 (lower -0.0612), **not shown**; control `sepp-pinned` -0.0002 (-0.0026). `bscampp` 0.28 of SEPP's end-to-end time and 0.22 of its peak memory at V4-150
 - **Acceptance:** `pytest`, `ruff`, `snakemake --lint` pass; `config/t34.yaml` plans exactly the 5 cells and the dry run counts in `docs/runbook-t34.md`; `eligible=None` still reproduces the T22 draw; a dry run of `data/gg2-mj/MANIFEST.tsv` plans `gg2_mj_build` and not `gg2_build`; PR1 merges only after an S0 go.
 - **Dependencies:** T22, T30, T31, T33
 - **Agent notes:** Cost (UNVERIFIED, from T22 and T30 Table 25): about 17 to 20 node-hours, stop 80 (T30 was 23.2 node-hours for 37 cells). The user runs everything on the cluster.
-
----
-
-## Merged / Deferred
-
-- **T9: pplacer wrapper** — merged into T10.
-- **T11: pplacer-SCAMPP wrapper** — merged into T12.
-- **T13: BSCAMPP wrapper** — merged into T12.
-- **T17: RNAsim dataset** — deferred → optional *T17-lite* (one 10k panel, accuracy only) in W4 if on schedule; first cut otherwise. T16 simulated cross-check always runs.
-- **T20: SARS-CoV-2 dataset** — deferred out of this cycle (user decision); high-similarity bins are filled on 16S (design §4).
-
----
-
-## Done
-
-<!-- Move tickets here once merged. Keep the T{N} prefix. -->
 
 ### T33: Split the T22 bscampp gap by query source (exploratory) — closes #74
 - **Week:** post-T32

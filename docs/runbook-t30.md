@@ -391,7 +391,7 @@ Paste: the output.
 
 ## Result (2026-11-25, at `8ab2fac`)
 
-Run: 134 of 134 jobs, 0 `Error in rule`, 12.2 h wall, 23.2 node-hours (stop 80; estimate 25 to 35). `check_stage.py` all PASS. 72 `srun` steps, 0 with NTasks != 1 (`b-cn-25` 37, `b-cn-26` 35). `cpu_model`: 72 of 72 cost rows Intel Xeon Gold 6242, 16 threads. The reference-prep files the `--list-changes params` check flagged (metadata from the T28 S0 `--touch` repair, all stamped 2026-11-12 13:36:56) were not rebuilt: their sha256s match before and after the run. Skeleton step: 37 scored, 0 skipped. Archive `t30-final/`.
+Run: 134 of 134 jobs, 0 `Error in rule`, 12.2 h wall, 23.2 node-hours (stop 80; estimate 25 to 35). `check_stage.py` all PASS. 72 `srun` steps, 0 with NTasks != 1 (`b-cn-25` 37, `b-cn-26` 35). `cpu_model`: 72 of 72 cost rows Intel Xeon Gold 6242, 16 threads. The reference-prep files the `--list-changes params` check flagged were not rebuilt (the first explanation, metadata from the T28 S0 `--touch` repair, was disproven in T34: files built fresh at the same commit are flagged the same way; the cause is UNVERIFIED, see `docs/runbook-t34.md`): their sha256s match before and after the run. Skeleton step: 37 scored, 0 skipped. Archive `t30-final/`.
 
 Confirmatory caveat: the queries are the ones T28 and T29 used at B10k\*; Bfull\* is a new backbone, not a new query set.
 

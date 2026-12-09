@@ -15,12 +15,13 @@ PYTHONPATH=src python workflow/scripts/report_tables.py --results results --past
 PHYLOBENCH_RESULTS=results PYTHONPATH=src pytest tests/test_report.py
 ```
 
-Section 10 (the T28 to T31 follow-up on WoL genome queries) quotes its tables from the T30 archive instead; they are not generated or tested.
+Section 10 (the T28 to T31 follow-up on WoL genome queries) and Section 11 (the T34 amplicon test) quote their tables from the T30 and T34 archives instead; they are not generated or tested.
 
 Figures (`results/figures/<name>.png`) are not committed; they are illustrative and every claim here rests on a table. Rebuild them with the plot command in `README.md`.
 
 ## 1. Summary
 
+- **Update (T34, Section 11).** On a third held-out set of 10,000 `MJ*` UMI amplicon queries, under a rule pre-registered before that data existed, `bscampp` is **as accurate as production SEPP on amplicon queries at V4-150** at Bfull\* (within-3 difference +0.0276, lower bound +0.0175; Table 27), at 0.28 of SEPP's end-to-end time and 0.22 of its peak memory on the same CPU (Table 28). At full-length (the secondary, reported with equal prominence) non-inferiority is **not shown**: -0.0511 (lower bound -0.0612), about 1.2 edges worse on average. V4-150 was chosen as the primary after T33 (not blind); 66% of the V4-150 queries have a near-identical (>= 99.9%) relative in the backbone (Table 29); truth is the MJ-leaf 16S position in GG2 (uDance).
 - **Update (T30, Section 10).** On a second held-out set of 3,000 WoL genome queries, under a rule pre-registered before that data existed (within 3 edges of the truth, non-inferiority margin -2 pp, at full-length and V4-150), `bscampp` is **as accurate as production SEPP at Bfull\*** (Table 23), non-inferior in all nine regions (Table 24), and on the same CPU takes 0.25 of SEPP's end-to-end time and 0.08 of its peak memory at full-length (Table 25). The T22 bullets below are unchanged; how the two runs relate is in Section 10. Split by query source (T33, exploratory, Table 26), the T22 full-length gap is on amplicon-derived and other non-genome queries (`bscampp` +2.31 edges on `MJ*` amplicons), not on genome leaves; at V4-150 no source shows a comparable gap, but non-inferiority on amplicon queries is not shown.
 - At the production reference size (Bfull\*, about 320k leaves) no arm passes the pre-registered gate "as accurate as production SEPP" (Table 5). `sepp-pinned`, which runs the same SEPP with a newer pplacer, also fails all nine regions there, so at these sample sizes the gate cannot be passed even by a near-identical tool (Tables 3 and 5). This report calls no arm equivalent to SEPP at Bfull\*; it gives effect sizes with confidence intervals (Section 3).
 - At B10k\* (10k leaves), `bscampp` and `epa-ng-scampp` pass the gate in 5 of the 6 regions with at least 200 queries and `pplacer-scampp` in 4 of 6 (Table 3); the simulated cross-check agrees (Table 6). `apples2`, `dipper-m`, `dipper-m-gpu` and `dipper-r` pass none of the gg2 regions at either size (Tables 3, 4, 5).
@@ -494,10 +495,14 @@ Basis: accuracy, runtime and memory only, read from the tables cited. Licenses a
 
 5. **Conclusion (T22, superseded by item 6 at Bfull\*).** On the T22 `gg2` set this benchmark does not show that any arm is as accurate as production SEPP at Bfull\*, and at full-length the SCAMPP-family arms are about 2 edges worse on average there. On B10k\* evidence and cost, `bscampp` was the candidate to evaluate further (Tables 3, 13 to 20, 7).
 
-6. **Recommendation after T30 (Section 10).** `bscampp` (with the `hmmalign` alignment, as benchmarked) is the recommended replacement candidate for production SEPP. Under the pre-registered T30 rule it is as accurate as production SEPP at Bfull\* (non-inferior at full-length and V4-150, Table 23; all nine regions, Table 24), and it is the cheapest arm that is: 0.25 of SEPP's end-to-end time and 0.08 of its peak memory at full-length on the same CPU (Table 25). Its full-length pass is narrow (lower bound -0.0193 against the -0.02 margin). Two limits stay with it: T30 is confirmatory in the backbone but reuses the T28/T29 queries, and on the T22 `gg2` set `bscampp` was about 2 edges worse at Bfull\* full-length (Table 5), a difference that the T33 split (Table 26, exploratory) places on the non-genome queries: about +2.3 edges on `MJ*` amplicon queries at full-length, shared by all SCAMPP-family arms, and no comparable gap at V4-150. The recommendation therefore holds as shown for genome-derived queries; for amplicon data, which is what Qiita places, it rests on V4-150 evidence that is not powered to show non-inferiority, and a pre-registered amplicon-only held-out test at V4-150 is the step that would settle it. `sepp-pinned` also meets the T30 headline; it is the version-drift control, not a cheaper alternative. Licenses are flagged in Section 9 and played no part (`bscampp` executes EPA-ng, AGPL-3). Whether to adopt it in Qiita / QIIME 2 is the user's decision.
+6. **Recommendation after T30 (Section 10; amplicon part superseded by item 7).** `bscampp` (with the `hmmalign` alignment, as benchmarked) is the recommended replacement candidate for production SEPP. Under the pre-registered T30 rule it is as accurate as production SEPP at Bfull\* (non-inferior at full-length and V4-150, Table 23; all nine regions, Table 24), and it is the cheapest arm that is: 0.25 of SEPP's end-to-end time and 0.08 of its peak memory at full-length on the same CPU (Table 25). Its full-length pass is narrow (lower bound -0.0193 against the -0.02 margin). Two limits stay with it: T30 is confirmatory in the backbone but reuses the T28/T29 queries, and on the T22 `gg2` set `bscampp` was about 2 edges worse at Bfull\* full-length (Table 5), a difference that the T33 split (Table 26, exploratory) places on the non-genome queries: about +2.3 edges on `MJ*` amplicon queries at full-length, shared by all SCAMPP-family arms, and no comparable gap at V4-150. The recommendation therefore holds as shown for genome-derived queries; for amplicon data, which is what Qiita places, it rests on V4-150 evidence that is not powered to show non-inferiority, and a pre-registered amplicon-only held-out test at V4-150 is the step that would settle it. `sepp-pinned` also meets the T30 headline; it is the version-drift control, not a cheaper alternative. Licenses are flagged in Section 9 and played no part (`bscampp` executes EPA-ng, AGPL-3). Whether to adopt it in Qiita / QIIME 2 is the user's decision.
+
+7. **Recommendation after T34 (Section 11).** `bscampp` (with the `hmmalign` alignment, as benchmarked) is the recommended replacement candidate for **V4 amplicon placement**, under the truth caveat and the stated query mix: on 10,000 held-out `MJ*` amplicon queries at Bfull\* it is non-inferior to production SEPP at V4-150 by the pre-registered rule, with a lower bound above 0 (+0.0175; Table 27), at 0.28 of SEPP's end-to-end time and 0.22 of its peak memory (Table 28). The full-length amplicon result stands beside it: non-inferiority is not shown (-0.0511, lower bound -0.0612; mean edge distance +1.16 [+0.90, +1.43]; Table 27), confirming the T33 gap, so for full-length amplicon reads SEPP stays more accurate. For genome-derived queries item 6 stands. `sepp-pinned` matches `sepp-prod` at V4-150 (the control). Licenses are flagged in Section 9 and played no part (`bscampp` executes EPA-ng, AGPL-3). Whether to adopt it in Qiita / QIIME 2 is the user's decision.
 
 ## 8. Caveats
 
+- **T34 design**: V4-150 was chosen as the primary region after the exploratory T33 split, on use-case grounds (Qiita ASVs are V4-150-like); the rule, N, seed and cells were frozen before any `gg2-mj` data existed, with no interim looks or reruns. The query mix is 14.7% held-out-clade queries and 85.3% singleton MJ leaves whose near neighbours, often from the same study, stay in the backbone; 44 of the 10,000 queries were also T22 queries (reported, not excluded). The result holds for that mix.
+- **T34 truth**: "MJ-leaf 16S position in GG2 (uDance)": per McDonald et al. 2023 (`docs/gg2.md`, read by the user), new full-length 16S sequences were added to a fixed genome backbone with uDance, an ML inference on 16S, so the truth is not independent of 16S signal; `sepp-prod` and `bscampp` are both 16S ML placers. GG2 truth was seeded by uDance, which used APPLES-2.
 - **T30 queries**: T30 (Section 10) is confirmatory in the backbone only: its 3,000 WoL genome queries are the ones T28 and T29 used at B10k\*, and the regions and the decision rule were fixed before any `gg2-wol` data existed. Truth is the G-leaf genome position in GG2; whether uDance kept the WoL2 topology fixed is UNVERIFIED.
 - **T22 against T30**: the two runs use different held-out sets, different pruned backbones and different rules (0.25-edge mean gate against within-3 non-inferiority); their `bscampp` full-length results disagree (Section 10). The T33 source split (Table 26) is exploratory: the split was chosen after both results were seen, and the genome group in T22 is small (81 full-length queries).
 - **Model**: the shipped GTRCAT model has alpha = 1.0 and is used unchanged by every likelihood arm, as production SEPP does. It lowers absolute accuracy for all likelihood arms; the paired verdict against `sepp-prod` is unaffected (Tables 4, 5).
@@ -613,3 +618,58 @@ On the same CPU, `bscampp` takes 0.25 of `sepp-prod`'s end-to-end time and 0.08 
 | V4-150 | `wol-genome` | 51 (32) | -0.78 [-3.88, +2.12] | -0.0980 (-0.2619) |
 
 At full-length the T22 gap is in the non-genome queries: `mj-amplicon` and `other` intervals exclude 0, while on the 81 WoL genome leaves the difference is +0.28 [-1.12, +1.81], consistent with T30 (-0.02 on 3,000 genome queries). `epa-ng-scampp` (+2.31 [+1.44, +3.16]) and `pplacer-scampp` (+2.32 [+1.48, +3.17]) show the same `mj-amplicon` full-length gap, so it is a SCAMPP-family property, not `bscampp` alone. At V4-150 no source shows a comparable gap, but the within-3 lower bounds (-0.067 for `mj-amplicon`) are far below the -0.02 margin, so non-inferiority on amplicon queries at V4-150 is not shown either. `sepp-pinned` stays within 0.01 of `sepp-prod` in within-3 in every source, and its mean edge-distance intervals all include 0 (`source-split.txt`).
+
+## 11. Amplicon held-out test at V4-150 (T34)
+
+This section is the pre-registered amplicon test that T33 called for and is the basis for item 7 of Section 7. Its tables are **quoted, not generated**: they are copied from the checksum-verified T34 outputs (T34 run git `ab7aef4`, `/ddn_scratch/lxxu/phylobench-archive/t34-final/`), and `tests/test_report.py` does not check them. Run record: `docs/runbook-t34.md`; rule and plan review: `TICKETS.md` T34.
+
+T34 source files (sha256, as in `t34-final/SHA256SUMS`):
+
+- `2a9396b6d51f4420f8e245d12cf19d8c058eb076e35b7f8f075b41e8fd787b8d` `t34-decision.txt`
+- `a6ca0b286a24df0a5f6c91ac16a5b5893d48e0a48f4e988347eb5036ce97b646` `t34-decision-full-length.txt`
+- `4b7248c3ce6e07a8e595af29eaac49d749de8978a34c7224d9ea874d88606b3c` `t34-within3.txt`
+- `80c52fc2c337846f91789acd7bc5574ae6981f1237c940aa05684d6bf948a438` `t34-skeleton-within0.txt`
+- `7837c12774ffa13bce9912a4f6507b50504b20f4d4e4cca02ec50e8909aa7dfa` `t34-cost.txt`
+- `f8cded4ce810206db42a66596dde9a09fdbf10997cac110ee6a6d9805101a654` `t34-bins.txt`
+- `d3206d12c85669d76e0bdfe1f88578ec8fa1d597a8c14b6476ef565361e735f4` `t34-mix.txt`
+- `dffaa5edfb6f0453dc75332f2f5d2415f7b90bc64fac9618d165023dc30f73af` `runs.tsv`
+- `5783a82466d5820ed3434e727ab53db07060ade7d1f9441be9adf61302b7a9ff` `accuracy.tsv`
+
+**Design.** `gg2-mj` holds out 10,000 `MJ*` UMI amplicon leaves (`gg2.query_source == "mj-amplicon"`) from the shipped GG2 reference, seed 2034: 63 monophyletic clades held out whole (1,472 clade queries, 14.7%) and 8,528 singleton MJ leaves (`t34-mix.txt`); Bfull\* is the shipped tree minus the held-out leaves. Truth: MJ-leaf 16S position in GG2 (uDance). Five cells, all on Intel Xeon Gold 6242 with 16 threads: `raw/sepp-prod` (reference) and `hmmalign/bscampp` at V4-150 (primer-matched, n = 9,621) and full-length (n = 10,000), `raw/sepp-pinned` (control) at V4-150. Rule as in Section 10 (within-3 paired difference, cluster bootstrap B = 10,000, seed 0, non-inferior iff the one-sided 95% lower bound is above -0.02); the primary is `bscampp` at V4-150, full-length is the secondary with equal prominence. V4-150 was chosen as the primary after T33. 11.2 node-hours; no DNF.
+
+**Table 27.** T34 verdicts, gg2-mj Bfull\* (from `t34-decision.txt`; within-3 difference against `sepp-prod` with its one-sided 95% lower bound; mean edge-distance difference with 95% CI and skeleton exact-edge difference with its lower bound, both descriptive).
+
+| region (n) | arm | within-3 | verdict | mean edge distance | skeleton exact edge |
+|---|---|---|---|---|---|
+| V4-150 (9,621) | `bscampp` | +0.0276 (+0.0175) | **non-inferior** | -1.38 [-1.74, -1.02] | +0.0525 (+0.0451) |
+| V4-150 (9,621) | `sepp-pinned` | -0.0002 (-0.0026) | non-inferior (control) | +0.46 [+0.26, +0.65] | -0.0009 (-0.0028) |
+| full-length (10,000) | `bscampp` | -0.0511 (-0.0612) | **not shown** | +1.16 [+0.90, +1.43] | +0.0143 (+0.0073) |
+
+Headline (`t34-decision.txt`): `bscampp` is **as accurate as production SEPP on amplicon queries at V4-150**; at full-length non-inferiority is not shown (`t34-decision-full-length.txt`). The 0.25-edge mean gate is undecidable at these sample sizes. At full-length the two descriptive measures disagree in direction: `bscampp` puts more queries on the exact skeleton edge than SEPP but fewer within 3 edges of the truth.
+
+**Table 28.** T34 cost, gg2-mj Bfull\*, all on Intel Xeon Gold 6242 with 16 threads (from `t34-cost.txt`; end to end = align + place + convert, s; peak memory, GB).
+
+| arm | full-length e2e | full-length peak | V4-150 e2e | V4-150 peak |
+|---|---|---|---|---|
+| `sepp-prod` | 24,919 | 369 | 4,425 | 56 |
+| `sepp-pinned` | not run | not run | 4,255 | 53 |
+| `bscampp` | 3,929 | 24 | 1,229 | 12 |
+
+On the same CPU, `bscampp` takes 0.28 of `sepp-prod`'s end-to-end time and 0.22 of its peak memory at V4-150, and 0.16 and 0.06 at full-length. `bscampp`'s time includes its `hmmalign` step (175 s at V4-150, 1,379 s at full-length). SEPP's full-length peak (369 GB at 10,000 queries) is above the 277 to 280 GB seen at 1,000 to 3,000 queries.
+
+**Table 29.** T34 V4-150 mean edge distance by similarity bin (from `t34-bins.txt`; descriptive; no query unplaced; bins under 100 queries flagged).
+
+| bin | n | `sepp-prod` | `bscampp` |
+|---|---|---|---|
+| 75-80 (flagged) | 24 | 14.63 | 37.79 |
+| 80-85 | 219 | 19.70 | 26.83 |
+| 85-90 | 383 | 17.07 | 16.00 |
+| 90-95 | 556 | 11.23 | 10.61 |
+| 95-97 | 322 | 7.95 | 8.66 |
+| 97-99 | 645 | 10.12 | 9.13 |
+| 99-99.9 | 1,114 | 20.03 | 16.81 |
+| >=99.9 | 6,358 | 16.54 | 14.88 |
+
+At V4-150 `bscampp` is worse in the lowest-similarity bins (below 85%, n = 243) and better in the 99-99.9 and >=99.9 bins that hold 78% of the queries. At full-length `sepp-prod` has the lower mean edge distance in every bin with at least 100 queries (`t34-bins.txt`). `sepp-pinned` is within 0.7 edges of `sepp-prod` in every V4-150 bin.
+
+**Reading T33 and T34 together.** T33 (exploratory, Table 26) found the T22 full-length gap on 711 `MJ*` amplicon queries and could not decide V4-150. T34 settles both under a pre-registered rule on 10,000 new amplicon queries: at full-length `bscampp` is worse (+1.16 edges, within-3 -5.1 pp), and at V4-150 it is non-inferior and slightly better (within-3 +2.8 pp, mean -1.38 edges).
