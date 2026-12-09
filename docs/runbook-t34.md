@@ -532,6 +532,24 @@ scp -r lxxu@barnacle.ucsd.edu:/ddn_scratch/lxxu/phylobench-archive/t34-final res
 
 Paste: the output.
 
+## Result (2026-12-05, at `ab7aef4`)
+
+S1: build 1 job; 10,000 queries (1,472 clade, 8,528 singleton), 0 non-MJ, 44 also T22 queries; prep 4 of 4 jobs, 0 errors, 0.1 node-hours; checksums in `docs/gg2.md`; archive `t34-gg2-mj.tgz` (80 MB).
+
+S2: preflight as expected (83 tests passed, `t30-final` checksums equal to `results/`, no copy needed); dry run 24 jobs, greps 10 / 10 / 5, `code` empty, `input` only `collect_tables`. `params` also listed prep outputs (`heldout.tsv`, `backbone.sto`, `hmmbuild.run.json`, `me-tree.run.json`, `epa-ng.model`) that were built fresh at this commit, which disproves the T30 explanation (`--touch` repair); the cause is UNVERIFIED (possibly params recorded differently between the `slurm` and `slurm-highmem` profiles). The dry run scheduled none of them, and their sha256s (`logs/t34-prep-sha.txt`, five files) were unchanged after the run.
+
+Run: 24 of 24 jobs, 0 `Error in rule`, 15.4 h wall, 11.2 node-hours (stop 80; estimate 17 to 20). `check_stage.py` all PASS. 10 `srun` steps, 0 with NTasks != 1 (`b-cn-25` 5, `b-cn-26` 5). `cpu_model`: 10 of 10 rows Intel Xeon Gold 6242, 16 threads. Skeleton step: 5 scored, 0 skipped. No DNF. Archive `t34-final/` (copied to the laptop, `shasum -c` OK).
+
+**Headline** (`results/t34-decision.txt`): `bscampp` is **as accurate as production SEPP on amplicon queries at V4-150**; at full-length non-inferiority is **not shown**.
+
+| Cell | within-3 diff (lower) | Verdict | mean edge diff [95% CI] |
+|---|---|---|---|
+| V4-150 `bscampp` (primary) | +0.0276 (+0.0175) | non-inferior | -1.38 [-1.74, -1.02] |
+| full-length `bscampp` (secondary) | -0.0511 (-0.0612) | not shown | +1.16 [+0.90, +1.43] |
+| V4-150 `sepp-pinned` (control) | -0.0002 (-0.0026) | non-inferior | +0.46 [+0.26, +0.65] |
+
+Cost: `bscampp` 1,229 s / 12 GB against `sepp-prod` 4,425 s / 56 GB at V4-150; 3,929 s / 24 GB against 24,919 s / 369 GB at full-length. Full write-up: `results.md` Section 11.
+
 ## What to paste back, in order
 
 1. S0: SHA, pytest line, T0 grep, full probe output, `sinfo` and `lscpu` lines. The user decides T0 and G1 to G5.

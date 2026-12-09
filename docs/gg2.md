@@ -102,6 +102,10 @@ Bins are never pooled across backbones. These counts are advisory (window simila
 - Label hazard: `parse_lineages` maps dashes in taxonomy IDs to underscores, a mapping established for the `RS_`/`GB_`/`G` labels. An MJ tree label that contains a dash would have no lineage key, count as "no taxon" and break monophyly of every clade above it (`heldout.monophyletic_taxa`). S0 counts MJ leaves with no lineage (`wol.mj_label_counts`); more than 1% is a REVIEW.
 - Regions: V4-150 (primary) and full-length (secondary). MJ amplicons lack the 27F and 1492R sites (V1-V2, V1-V3 and V7-V9 keep only 153, 144 and 46 of the 1,000 T22 sources), so no other region is run. V4-150 must be primer-matched (515F and 806R both present; `regions.amplicon_span`) on at least 80% of MJ rows; below that the stage stops and the user is asked (no `V4-150c` fallback: it is a column-window proxy, not an amplicon).
 
+- Built at `ab7aef4` (S1, `docs/runbook-t34.md`): 10,000 queries (1,472 clade, 8,528 singleton), 0 non-MJ, 44 also T22 queries; V4-150 primer-matched n = 9,621.
+- sha256: `MANIFEST.tsv` `db6d90785a9433e922644b942cd7faf9155852dc05fe8407b8c15df6c3e28733`, `heldout.tsv` `98ed4fc473c8d4b8a63ca8f67267d940559cdef815c289adec1a1568004971f3`, `queries.fasta` `7f57c2a6313520b0ff9124422022229c778a7896fac50aa9f32f961b99a662b6`, `Bfull/tree.nwk` `4f937c165863a61082a8ffb67072bf673bad29f191e98152fd32e8221e16fadd`.
+- Archive: `/ddn_scratch/lxxu/phylobench-archive/t34-gg2-mj.tgz` (80 MB; `data/gg2-mj`, T34 S1 logs).
+
 ### What the truth is (read by the user, 2026-12-02)
 
 Source: McDonald et al. 2023, Greengenes2, <https://pmc.ncbi.nlm.nih.gov/articles/PMC10818020/>, Methods, "Phylogeny construction"; fetched 2026-12-02 by the Planner. **The user read the passage and confirmed labelling (A) on 2026-12-02 ("GO, (A) stands").** Two short quotes, the rest is a summary:
