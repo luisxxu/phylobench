@@ -82,6 +82,13 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
 
+### T36: Lab-talk figures (SEPP vs bscampp)
+- **Week:** post-T34
+- **Description:** Four presentation figures from the archived result tables, no new runs: T22 overview (Bfull\*; `sepp-prod`, `bscampp`, `apples2`, `dipper-m`; duplicates and controls left out), T30 WoL genomes, T34 amplicons, each by primer region and by similarity bin at full-length and V4-150 (share within 3 edges with Wilson 95% intervals, unplaced = miss); and SEPP vs `bscampp` wall time and peak memory from T30/T34 (same Xeon Gold 6242 CPU). Illustrative; claims rest on `results.md`.
+- **Deliverables:**
+  - [x] `workflow/scripts/plot_lab_figures.py` (`--t22`, `--t30`, `--t34`, `--out`; writes PNG and SVG to `results/figures/lab/`)
+- **Dependencies:** T22, T30, T34
+
 ### T34: Amplicon held-out test (`gg2-mj`), V4-150 primary — closes #77
 - **Week:** post-T33
 - **Description:** T33 (exploratory) found the T22 `bscampp` full-length gap sits on `MJ*` UMI amplicon queries (+2.31 [+1.44, +3.16] edges, `results.md` Table 26) and that amplicon non-inferiority at V4-150 was not shown (lower bound -0.067, n = 656, 378 clusters). T34 is the pre-registered test: a new held-out set whose queries are only `MJ*` amplicon leaves of the shipped GG2 2022.10 reference. Dataset key `gg2-mj` (`data/gg2-mj/{Bfull,B10k}`), never pooled with `gg2` or `gg2-wol`. Design: `design.md` sections 3, 4, 9; procedure: `docs/gg2.md`; cluster steps and S0 gates: `docs/runbook-t34.md`. **The choice of V4-150 as the primary region was made after seeing T33; it is justified by use case (Qiita ASVs are V4-150-like) and is not blind.** Full-length is a pre-registered secondary reported with equal prominence.
