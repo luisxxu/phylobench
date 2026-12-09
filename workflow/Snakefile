@@ -26,6 +26,7 @@ for smk in sorted(Path(workflow.basedir, "rules").glob("*.smk")):
 ruleorder: emp_refprep > refprep_me_tree
 ruleorder: emp_refprep > refprep_epa_ng_model
 ruleorder: emp_hmm > hmmbuild
+ruleorder: qiita_queries > extract_regions
 
 
 rule all:

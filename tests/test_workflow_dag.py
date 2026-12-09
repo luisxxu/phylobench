@@ -41,10 +41,10 @@ def repo(tmp_path):
     return tmp_path
 
 
-def planned_blocks(repo, *args) -> dict[str, list[str]]:
+def planned_blocks(repo, *args, target="all") -> dict[str, list[str]]:
     result = subprocess.run(
         [
-            sys.executable, "-m", "snakemake", "all", "-n", "-p",
+            sys.executable, "-m", "snakemake", target, "-n", "-p",
             "--snakefile", "workflow/Snakefile", *args,
         ],
         capture_output=True,

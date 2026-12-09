@@ -1,3 +1,4 @@
+from phylobench.qiita import REGION as QIITA_REGION
 from phylobench.regions import COLUMN_REGIONS, REGIONS
 
 HMMER_VERSION = "hmmer 3.4"
@@ -7,7 +8,7 @@ HMMER_ENV_LOCK = "envs/hmmer.linux-64.pin.txt"
 wildcard_constraints:
     dataset="[^/]+",
     backbone="[^/]+",
-    region="|".join((*REGIONS, *COLUMN_REGIONS)),
+    region="|".join((*REGIONS, *COLUMN_REGIONS, QIITA_REGION)),
 
 
 # Python rules call the phylobench env's interpreter by absolute path (as MEASURE does),

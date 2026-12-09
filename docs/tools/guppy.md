@@ -24,6 +24,7 @@ guppy is single-threaded and has no thread flag. `threads` only sets the SLURM r
 ## Quirks
 
 - Best placement only: `guppy tog` takes the top placement per query.
+- T35 (`docs/datasets/qiita.md`) also runs this rule on `sepp-prod`'s normalized jplace, so both Qiita insertion trees come from the same guppy; the benchmark arm itself never does.
 - A pquery with several names becomes a zero-length polytomy.
 - `{prefix}` is `{cell}/placements` (cell layout in `docs/harness.md` section 7), so outputs are `{cell}/placements.tog.tre`, `.tog.run.json` and `.tog.log`. An arm requests the rule by listing `convert: placements.tog.run.json` under `phases`.
 - CI proof: `.github/workflows/convert.yml` runs `tests/test_guppy_tog.py` with the locked pplacer env (the test needs `GUPPY` and is skipped otherwise).

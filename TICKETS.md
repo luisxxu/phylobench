@@ -35,6 +35,39 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
 
 ---
 
+### Post-T34 — Downstream check
+
+### T35: SEPP vs bscampp beta diversity on Qiita 11993 (exploratory) — closes #80
+- **Week:** post-T34
+- **Description:** Does swapping `sepp-prod` for `hmmalign/bscampp` change community-level conclusions on real V4 data? This is a downstream check of the T34 V4-150 result. Qiita study 11993 (Deblur V4-150, `all.biom` artifact 128091, 25,279 ASVs, 441 samples; `docs/datasets/qiita.md`) is placed on the as-shipped GG2 2022.10 SEPP reference, the production reference: a deliberate deviation from Bfull\*, since there is no held-out truth here. Then per arm: a `guppy tog` insertion tree; one shared rarefied table (ASVs placed by both arms, depth 10,000, seed 0); unweighted and weighted normalized UniFrac with the QIIME 2 2026.7 libraries; PCoA. Procrustes of bscampp onto sepp-prod (first 5 axes, M², 999-permutation p, seed 0, plot). **Exploratory: no pre-registered rule, no verdict.**
+- **Plan review (user, 2026-12-09):**
+  - The code lives in phylobench, not qiimeseq, so the placement rules are reused unchanged.
+  - V4 only. 15278 and 14237 were dropped: their ASVs start like 341F V3 reads.
+  - No usable public full-length 16S table exists on Qiita.
+  - Depth 10,000.
+  - A 500-ASV pilot runs first.
+- **Deliverables:**
+  - [ ] PR:
+    - `phylobench.qiita` and `workflow/rules/qiita.smk`, with `gg2_shipped_backbone` and the `qiita_queries`, `qiita_rarefy`, `qiita_beta` and `qiita_procrustes` rules;
+    - the four `workflow/scripts/qiita_*.py` scripts;
+    - the `emp_*` link rules widened to `qiita-*`, and the global region constraint admits `asv`;
+    - `qiita` in `config/schema.yaml`, and `config/t35.yaml`;
+    - tests: `test_qiita.py`, `test_qiita_scripts.py` and `test_qiita_dag.py`;
+    - docs: `docs/datasets/qiita.md` and `docs/runbook-t35.md`.
+  - [ ] Cluster (user runs): S1 envs and dry run, S2 pilot, S3 full study
+  - [ ] Close-out PR: `results.md` section with M², p, retained fractions and cost
+- **Acceptance:**
+  - `pytest`, `ruff` and `snakemake --lint` pass.
+  - The DAG test plans exactly the documented jobs: one ref-prep and one HMM on `shipped`, no `extract_regions`, and both placements on `highmem` under `profiles/slurm-highmem`.
+  - `phylobench.qiita.procrustes` equals `scipy.spatial.procrustes`.
+- **Dependencies:** T19 (EMP link rules), T26, T34
+- **Agent notes:**
+  - The ecology rules run in `envs/qiime2.yaml` and are not harness-wrapped; cost comes from the placement and alignment `run.json` files.
+  - The `qiime2` env scripts are not run in CI. They were checked locally against unifrac 1.5.1, scikit-bio 0.7.2 and biom-format 2.1.17.
+  - Cost is about 10 node-hours (UNVERIFIED); stop at 30.
+
+---
+
 ## Merged / Deferred
 
 - **T9: pplacer wrapper** — merged into T10.
