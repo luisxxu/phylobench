@@ -1,0 +1,12 @@
+# T35 (docs/runbook-t35.md): sepp-prod vs hmmalign/bscampp beta diversity on Qiita study
+# 11993 (Deblur V4-150, all.biom artifact 128091) on the as-shipped GG2 reference.
+# Targets are explicit (results/qiita/<dataset>/procrustes.tsv); no `regions`, so
+# `all` plans no benchmark cell. The pilot (500 most abundant ASVs) runs first.
+qiita:
+  qiita-11993-pilot:
+    biom: /qmounts/qiita_data/BIOM/128091/all.biom
+    depth: 1000
+    top: 500
+  qiita-11993:
+    biom: /qmounts/qiita_data/BIOM/128091/all.biom
+    depth: 10000

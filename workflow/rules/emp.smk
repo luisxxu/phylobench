@@ -6,6 +6,8 @@ EMP_BIOM_SHA256 = "b324e5098666839ab9747bd7d78e5c7a2f81cc3f249eaeea5ccd755b6c181
 EMP_BIOM = "data/emp/emp_deblur_150bp.release1.biom"
 EMP_DATASETS = [d for d in config["datasets"] if d in EMP_QUERY_N]
 EMP_BACKBONE_FILES = "tree.nwk|aligned-dna-sequences.fasta|raxml-info.txt"
+# Datasets whose backbone, ref-prep and HMM are links to gg2's: EMP and T35's Qiita studies.
+LINKED_DATASETS = "emp-10k|emp-100k|qiita-[^/]+"
 
 
 rule emp_download:
@@ -46,14 +48,14 @@ rule emp_query_sets:
         "--out {output} &> {log}"
 
 
-# EMP shares GG2's backbones, so there is one ref-prep and one HMM per backbone.
+# EMP and Qiita share GG2's backbones, so there is one ref-prep and one HMM per backbone.
 rule emp_backbone:
     input:
         "data/gg2/{backbone}/{name}",
     output:
         "data/{dataset}/{backbone}/{name}",
     wildcard_constraints:
-        dataset="emp-10k|emp-100k",
+        dataset=LINKED_DATASETS,
         name=EMP_BACKBONE_FILES,
     log:
         "logs/emp/{dataset}/{backbone}/{name}.link.log",
@@ -69,7 +71,7 @@ rule emp_refprep:
     output:
         "results/ref-prep/{dataset}/{backbone}/{name}",
     wildcard_constraints:
-        dataset="emp-10k|emp-100k",
+        dataset=LINKED_DATASETS,
         name="me-tree.nwk|epa-ng.model",
     log:
         "logs/emp/{dataset}/{backbone}/{name}.refprep-link.log",
@@ -85,7 +87,7 @@ rule emp_hmm:
     output:
         "results/{dataset}/{backbone}/align/backbone.hmm",
     wildcard_constraints:
-        dataset="emp-10k|emp-100k",
+        dataset=LINKED_DATASETS,
     log:
         "logs/emp/{dataset}/{backbone}/hmm-link.log",
     conda:

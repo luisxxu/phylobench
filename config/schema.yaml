@@ -80,6 +80,24 @@ properties:
         smoke_min_exact:
           type: integer
           minimum: 0
+  # T35: Qiita studies placed on the as-shipped GG2 reference (workflow/rules/qiita.smk).
+  qiita:
+    type: object
+    additionalProperties:
+      type: object
+      additionalProperties: false
+      required: [biom, depth]
+      properties:
+        biom:
+          type: string
+          minLength: 1
+        depth:
+          type: integer
+          minimum: 1
+        top:
+          type: integer
+          minimum: 1
+    default: {}
   timeout_s:
     type: integer
     minimum: 1
