@@ -87,6 +87,7 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
 - **Description:** Four presentation figures from the archived result tables, no new runs: T22 overview (Bfull\*; `sepp-prod`, `bscampp`, `apples2`, `dipper-m`; duplicates and controls left out), T30 WoL genomes, T34 amplicons, each by primer region and by similarity bin at full-length and V4-150 (share within 3 edges with Wilson 95% intervals, unplaced = miss); and SEPP vs `bscampp` wall time and peak memory from T30/T34 (same Xeon Gold 6242 CPU). Illustrative; claims rest on `results.md`.
 - **Deliverables:**
   - [x] `workflow/scripts/plot_lab_figures.py` (`--t22`, `--t30`, `--t34`, `--out`; writes PNG and SVG to `results/figures/lab/`)
+  - [x] `workflow/scripts/plot_lab_diagrams.py`: two schematics on toy trees (how a read is placed; the hold-out-and-replace test with edge counting), no data
 - **Dependencies:** T22, T30, T34
 
 ### T34: Amplicon held-out test (`gg2-mj`), V4-150 primary — closes #77
