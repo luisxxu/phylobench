@@ -13,6 +13,7 @@ INK = "#222222"
 MUTED = "#8A8A8A"
 QUERY = "#D55E00"
 SHADE = "#FBE3D3"
+GREY_SHADE = "#ECECEC"
 MONO = ["Menlo", "DejaVu Sans Mono"]
 
 plt.rcParams.update(
@@ -131,14 +132,39 @@ def highlight_path(ax, pos, parent, u, v):
     return side_u[1:] + side_v[1:-1][::-1]
 
 
+def shade_rows(ax, pos, first, last, x0, color):
+    tip = pos[first][0]
+    top, bottom = pos[first][1], pos[last][1]
+    ax.add_patch(
+        FancyBboxPatch(
+            (x0, top - 0.45),
+            tip + 0.55 - x0,
+            bottom - top + 0.9,
+            boxstyle="round,pad=0.05",
+            fc=color,
+            ec="none",
+            zorder=0,
+        )
+    )
+
+
+def note(ax, text):
+    ax.text(0, 8.5, text, fontsize=10.5, color=MUTED, va="center")
+    ax.set_xlim(-0.2, 5.6)
+    ax.set_ylim(9.4, -1.2)
+
+
 def panel_title(ax, letter, text):
     ax.text(0, 1.02, letter, transform=ax.transAxes, fontsize=13, fontweight="bold")
     ax.text(0.06, 1.02, text, transform=ax.transAxes, fontsize=12.5, color=INK)
 
 
 def placement_diagram(out: Path):
-    fig, (left, right) = plt.subplots(
-        1, 2, figsize=(13, 4.8), gridspec_kw={"width_ratios": [1.45, 1]}
+    fig, (left, sepp, bscampp) = plt.subplots(
+        1,
+        3,
+        figsize=(17, 5.2),
+        gridspec_kw={"width_ratios": [1.45, 1, 1], "wspace": 0.12},
     )
     pos, _, leaves = draw_tree(left, REFERENCE, seqs=True)
     seq_x = pos["A"][0] + SEQ_GAP
@@ -160,33 +186,30 @@ def placement_diagram(out: Path):
     )
     left.set_xlim(-0.2, seq_x + len(SEQS["A"]) * CHAR_STEP + 0.2)
     left.set_ylim(len(leaves) + 0.8, -1.2)
-    panel_title(left, "a", "Align the read to the reference alignment")
+    panel_title(left, "a", "Align the read to the reference")
 
-    pos, parent, leaves = draw_tree(right, REFERENCE)
-    xs = [pos[n][0] for n in ("C", "D", "E")]
-    right.add_patch(
-        FancyBboxPatch(
-            (pos[parent[parent["D"]]][0] - 0.25, pos["C"][1] - 0.45),
-            max(xs) - pos[parent[parent["D"]]][0] + 0.9,
-            3.0,
-            boxstyle="round,pad=0.05",
-            fc=SHADE,
-            ec="none",
-            zorder=0,
-        )
+    pos, parent, leaves = draw_tree(sepp, REFERENCE)
+    shade_rows(sepp, pos, "A", "E", 0.7, SHADE)
+    shade_rows(sepp, pos, "F", "H", 0.7, GREY_SHADE)
+    attach(sepp, pos, parent, "E", "read")
+    note(
+        sepp,
+        "SEPP splits the tree into pieces\n"
+        "and places the read in the piece\n"
+        "that matches it best",
     )
-    attach(right, pos, parent, "E", "read")
-    right.text(
-        pos["A"][0] + 0.9,
-        pos["D"][1] - 0.1,
-        "BSCAMPP only searches\nthe subtree near the\nmost similar sequences",
-        fontsize=10,
-        color=MUTED,
-        va="center",
+    panel_title(sepp, "b", "SEPP: place within a piece")
+
+    pos, parent, leaves = draw_tree(bscampp, REFERENCE)
+    shade_rows(bscampp, pos, "C", "E", pos[parent[parent["D"]]][0] - 0.25, SHADE)
+    attach(bscampp, pos, parent, "E", "read")
+    note(
+        bscampp,
+        "BSCAMPP builds a small subtree\n"
+        "around the most similar reference\n"
+        "sequences, separately for each read",
     )
-    right.set_xlim(-0.2, pos["A"][0] + 3.2)
-    right.set_ylim(len(leaves) - 0.3, -1.2)
-    panel_title(right, "b", "Attach it to the best-fitting branch")
+    panel_title(bscampp, "c", "BSCAMPP: place within a local subtree")
     fig.text(
         0.01,
         -0.02,
