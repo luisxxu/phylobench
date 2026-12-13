@@ -34,16 +34,19 @@ def figure(permanova: pd.DataFrame, summary: pd.DataFrame):
     left.set_xticks(range(len(r2.columns)), r2.columns)
     left.set_ylabel("PERMANOVA R² (empo_3)")
     left.set_title(f"R² per rarefaction seed ({len(r2)} seeds)")
+    above = summary.set_index("arm")
     for x, arm in enumerate(gap.columns):
         right.scatter(x + jitter, gap[arm], s=18, color=arm_color(arm), zorder=3)
-        row = summary.set_index("arm").loc[arm]
-        right.text(
-            x, gap.to_numpy().max() + 0.004,
-            f"{row.seeds_above_reference}/{row.seeds} above", ha="center", fontsize=8,
-        )  # fmt: skip
     right.axhline(0, color="black", lw=1)
-    right.set_xticks(range(len(gap.columns)), gap.columns)
+    right.set_xticks(
+        range(len(gap.columns)),
+        [
+            f"{a}\n{above.at[a, 'seeds_above_reference']}/{above.at[a, 'seeds']} above"
+            for a in gap.columns
+        ],
+    )
     right.set_ylabel(f"R² minus {REFERENCE} (same seed)")
+    right.set_xlabel(f"seeds where the arm's R² is above {REFERENCE}'s", fontsize=8)
     right.set_title(f"Paired gap to {REFERENCE}")
     for ax in (left, right):
         ax.spines[["top", "right"]].set_visible(False)
