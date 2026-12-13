@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from emp_helpers import run_script, write
-from t37_helpers import NAMES, SEQS, jplace, write_biom
+from t37_helpers import BACKBONE, EPA_FIELDS, NAMES, SEQS, jplace, write_biom
 
 from phylobench.t37 import ARMS
 
@@ -17,8 +17,10 @@ PLACED = [(n, e, 0.5, 0.1) for n, e in zip(NAMES[:5], (0, 1, 3, 4, 5), strict=Tr
 PLACEMENTS = {
     "sepp-prod": PLACED + [(NAMES[5], 2, 0.5, 0.1)],
     "bscampp": PLACED + [(NAMES[5], 2, 0.5, 0.1)],
-    "apples2": PLACED,
+    "apples2": PLACED[:4] + [(NAMES[4], 4, 0.5, -0.1)],
 }
+# apples2 writes its own least-squares backbone, negative lengths included.
+APPLES_TREE = "((G1:1{0},G2:1{1}):1{2},(G3:1{3},G4:-0.5{4}):1{5}){6};"
 # dipper-m is DIPPER's own insertion tree (phylobench.t37.NEWICK_ARMS).
 DIPPER = (
     "(((G1:1,asv000002:0.4):0.5,(G2:1,asv000001:0.3):0.2):1,((G3:1,(asv000003:0.2,"
@@ -64,8 +66,9 @@ def run(tmp_path_factory):
         tmp / "queries.fasta", "".join(f">{n}\n{s}\n" for n, s in zip(NAMES, SEQS))
     )
     for arm, rows in PLACEMENTS.items():
-        fields = PPLACER_FIELDS if arm == "sepp-prod" else None
-        write(tmp / f"{arm}.jplace", jplace(rows, fields) if fields else jplace(rows))
+        fields = PPLACER_FIELDS if arm == "sepp-prod" else EPA_FIELDS
+        tree = APPLES_TREE if arm == "apples2" else BACKBONE
+        write(tmp / f"{arm}.jplace", jplace(rows, fields, tree))
         ok(run_script("t37_tree.py", "--input", tmp / f"{arm}.jplace", *ENGINE,
                       "--out", tmp / "trees" / f"{arm}.parquet"))  # fmt: skip
     write(tmp / "dipper-m.nwk", DIPPER)
@@ -110,6 +113,13 @@ def test_trees_insert_every_placed_query(run):
     tmp, _ = run
     tips = set(parquet(tmp / "trees" / "apples2.parquet").query("is_tip")["name"])
     assert tips == {"G1", "G2", "G3", "G4", *NAMES[:5]}
+
+
+def test_negative_lengths_are_clamped_to_zero(run):
+    tmp, _ = run
+    tree = parquet(tmp / "trees" / "apples2.parquet")
+    assert (tree["branch_length"].dropna() >= 0).all()
+    assert tree.query("name == 'asv000005'")["branch_length"].item() == 0
 
 
 def test_newick_arm_keeps_the_tools_own_tree(run):

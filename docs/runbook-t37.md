@@ -1,7 +1,7 @@
 # T37 runbook: EMP beta diversity across placement arms (local)
 
 sepp-prod, bscampp, apples2 and dipper-m placements of `emp-100k` on Bfull\* (V4-150, hmmalign; T22) are compared downstream:
-1. One insertion tree per arm: top-LWR placement per ASV resolved into the jplace tree by miint `tree_resolve_placement`; for dipper-m, DIPPER's own output tree (`dipper.nwk`), because the DIPPER adapter's jplace keeps only the edge (distal and pendant lengths are null).
+1. One insertion tree per arm: top-LWR placement per ASV resolved into the jplace tree by miint `tree_resolve_placement`; for dipper-m, DIPPER's own output tree (`dipper.nwk`), because the DIPPER adapter's jplace keeps only the edge (distal and pendant lengths are null). APPLES-2's jplace holds its own least-squares backbone with negative lengths: those are clamped to 0, and placements onto their edge (`results/t37/trees/{arm}.log` gives the counts).
 2. One shared table: ASVs in `emp-100k` ∩ ASVs in the EMP qc_filtered BIOM ∩ ASVs placed by all four arms, restricted to samples with `empo_3`, rarefied once to 1,000 reads (seed 0).
 3. Per arm: unweighted UniFrac, PCoA (5 axes), PERMANOVA ~ `empo_3` (999 permutations, seed 0; R² recovered from pseudo-F).
 4. Each arm against sepp-prod: Mantel (Pearson, two-sided, 999 permutations) on UniFrac, Procrustes (5 axes, 999 permutations) on PCoA.
