@@ -1,0 +1,138 @@
+from phylobench.t37 import ARMS as T37_ARMS
+
+# T37 (docs/runbook-t37.md): EMP beta diversity across placement arms. Inputs are the
+# T22 emp-100k/Bfull*/V4-150 placements copied from the cluster into `inputs`; no rule
+# here reaches back into the benchmark DAG. Every rule takes `threads` cores, so with
+# `-c threads` jobs run one at a time and each holds at most `memory_limit` (16 GB laptop).
+T37 = config["t37"]
+T37_SRC = Path(workflow.basedir).parent / "src"
+T37_ENGINE = (
+    f"--miint-version {T37.get('miint_version')} --memory-limit {T37.get('memory_limit')} "
+    f"--threads {T37.get('threads')}"
+)
+
+
+rule t37_tree:
+    input:
+        lambda w: f"{T37['inputs']}/{w.arm}.jplace",
+    output:
+        "results/t37/trees/{arm}.parquet",
+    wildcard_constraints:
+        arm="|".join(T37_ARMS),
+    params:
+        python=sys.executable,
+        src=T37_SRC,
+        script=SCRIPTS / "t37_tree.py",
+        engine=T37_ENGINE,
+    threads: T37.get("threads", 1)
+    log:
+        "results/t37/trees/{arm}.log",
+    conda:
+        "../../envs/phylobench.yaml"
+    shell:
+        "PYTHONPATH={params.src} {params.python} {params.script} --jplace {input} "
+        "{params.engine} --out {output} &> {log}"
+
+
+rule t37_table:
+    input:
+        biom=lambda w: T37["biom"],
+        mapping=lambda w: T37["mapping"],
+        queries=lambda w: f"{T37['inputs']}/queries.fasta",
+        trees=expand("results/t37/trees/{arm}.parquet", arm=T37_ARMS),
+    output:
+        table="results/t37/{run}/rarefied.parquet",
+        metadata="results/t37/{run}/metadata.parquet",
+        retained="results/t37/{run}/retained.tsv",
+    params:
+        python=sys.executable,
+        src=T37_SRC,
+        script=SCRIPTS / "t37_table.py",
+        engine=T37_ENGINE,
+        trees=" ".join(f"--tree {a} results/t37/trees/{a}.parquet" for a in T37_ARMS),
+        sha=lambda w: (
+            f"--biom-sha256 {T37['biom_sha256']} --mapping-sha256 {T37['mapping_sha256']}"
+        ),
+        stats=lambda w: (
+            f"--category {T37['category']} --depth {T37['depth']} --seed {T37['seed']}"
+        ),
+        samples=lambda w: (
+            f"--samples {T37['runs'][w.run]['samples']}"
+            if "samples" in T37["runs"][w.run]
+            else ""
+        ),
+    threads: T37.get("threads", 1)
+    log:
+        "results/t37/{run}/table.log",
+    conda:
+        "../../envs/phylobench.yaml"
+    shell:
+        "PYTHONPATH={params.src} {params.python} {params.script} --biom {input.biom} "
+        "--mapping {input.mapping} {params.sha} --queries {input.queries} {params.trees} "
+        "{params.stats} {params.samples} {params.engine} --out-table {output.table} "
+        "--out-metadata {output.metadata} --out-retained {output.retained} &> {log}"
+
+
+rule t37_beta:
+    input:
+        table="results/t37/{run}/rarefied.parquet",
+        metadata="results/t37/{run}/metadata.parquet",
+        tree="results/t37/trees/{arm}.parquet",
+    output:
+        distances="results/t37/{run}/{arm}.unifrac.parquet",
+        pcoa="results/t37/{run}/{arm}.pcoa.parquet",
+        permanova="results/t37/{run}/{arm}.permanova.tsv",
+    wildcard_constraints:
+        arm="|".join(T37_ARMS),
+    params:
+        python=sys.executable,
+        src=T37_SRC,
+        script=SCRIPTS / "t37_beta.py",
+        engine=T37_ENGINE,
+        stats=lambda w: (
+            f"--category {T37['category']} --permutations {T37['permutations']} "
+            f"--seed {T37['seed']}"
+        ),
+    threads: T37.get("threads", 1)
+    log:
+        "results/t37/{run}/{arm}.beta.log",
+    conda:
+        "../../envs/phylobench.yaml"
+    shell:
+        "PYTHONPATH={params.src} {params.python} {params.script} --arm {wildcards.arm} "
+        "--table {input.table} --tree {input.tree} --metadata {input.metadata} "
+        "{params.stats} {params.engine} --out-distances {output.distances} "
+        "--out-pcoa {output.pcoa} --out-permanova {output.permanova} &> {log}"
+
+
+rule t37_compare:
+    input:
+        expand(
+            "results/t37/{{run}}/{arm}.{kind}",
+            arm=T37_ARMS,
+            kind=("unifrac.parquet", "pcoa.parquet", "permanova.tsv"),
+        ),
+    output:
+        permanova="results/t37/{run}/permanova.tsv",
+        mantel="results/t37/{run}/mantel.tsv",
+        procrustes="results/t37/{run}/procrustes.tsv",
+    params:
+        python=sys.executable,
+        src=T37_SRC,
+        script=SCRIPTS / "t37_compare.py",
+        engine=T37_ENGINE,
+        arms=lambda w: " ".join(
+            f"--arm {a} results/t37/{w.run}/{a}.unifrac.parquet "
+            f"results/t37/{w.run}/{a}.pcoa.parquet results/t37/{w.run}/{a}.permanova.tsv"
+            for a in T37_ARMS
+        ),
+        stats=lambda w: f"--permutations {T37['permutations']} --seed {T37['seed']}",
+    threads: T37.get("threads", 1)
+    log:
+        "results/t37/{run}/compare.log",
+    conda:
+        "../../envs/phylobench.yaml"
+    shell:
+        "PYTHONPATH={params.src} {params.python} {params.script} {params.arms} {params.stats} "
+        "{params.engine} --out-permanova {output.permanova} --out-mantel {output.mantel} "
+        "--out-procrustes {output.procrustes} &> {log}"

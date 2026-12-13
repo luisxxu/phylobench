@@ -98,6 +98,31 @@ properties:
           type: integer
           minimum: 1
     default: {}
+  # T37: EMP beta diversity across arms, run locally (workflow/rules/t37.smk).
+  t37:
+    type: object
+    additionalProperties: false
+    properties:
+      inputs: {type: string, minLength: 1}
+      biom: {type: string, minLength: 1}
+      biom_sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
+      mapping: {type: string, minLength: 1}
+      mapping_sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
+      miint_version: {type: string, minLength: 1}
+      memory_limit: {type: string, minLength: 1}
+      threads: {type: integer, minimum: 1}
+      category: {type: string, minLength: 1}
+      depth: {type: integer, minimum: 1}
+      seed: {type: integer}
+      permutations: {type: integer, minimum: 1}
+      runs:
+        type: object
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          properties:
+            samples: {type: integer, minimum: 1}
+    default: {}
   timeout_s:
     type: integer
     minimum: 1

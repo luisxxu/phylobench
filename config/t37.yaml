@@ -1,0 +1,20 @@
+# T37 (docs/runbook-t37.md): EMP beta diversity across sepp-prod, bscampp, apples2 and
+# dipper-m, from the T22 emp-100k/Bfull*/V4-150 placements. Runs locally (user decision
+# 2026-12-12: cluster full); targets are explicit, e.g. results/t37/pilot/procrustes.tsv.
+t37:
+  inputs: data/t37
+  biom: data/t37/emp_deblur_150bp.qc_filtered.biom
+  biom_sha256: 1f6b2a059838d47c96e3411a7cec8ebc4735644f014150531ecd050732c4059f
+  mapping: data/t37/emp_qiime_mapping_release1.tsv
+  mapping_sha256: 98343e56ceedafada9f4b02653df7899b846ef1a05ef8b38ccad3a992fe8bd81
+  miint_version: v1.2.1
+  memory_limit: 10GB
+  threads: 8
+  category: empo_3
+  depth: 1000
+  seed: 0
+  permutations: 999
+  runs:
+    pilot:
+      samples: 500
+    full: {}
