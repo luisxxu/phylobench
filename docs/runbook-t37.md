@@ -56,7 +56,15 @@ Each rule takes all 8 cores, so jobs run one at a time and DuckDB holds at most 
 conda activate phylobench && PYTHONPATH=src snakemake results/t37/full/procrustes.tsv -c 8 --configfile config/t37.yaml
 ```
 
-Insertion trees are shared with the pilot. Expected cost (UNVERIFIED; the pilot times the steps): UniFrac minutes per arm; each 999-permutation Mantel reindexes a ~12.5k² matrix per permutation (~1–2 s), so ~0.5 h per arm pair.
+Insertion trees are shared with the pilot. Measured on an M1 MacBook Pro (2026-12-12): trees, table and UniFrac/PCoA/PERMANOVA ~7 min; the comparison step 93 min (three 999-permutation Mantels on 12,431 samples) and 6.3 GB peak.
+
+## S4: figures
+
+```bash
+conda activate phylobench && PYTHONPATH=src snakemake results/t37/full/figures/t37_pcoa.png -c 1 --configfile config/t37.yaml
+```
+
+`results/t37/full/figures/`: `t37_effect_sizes.png` (PERMANOVA R², Mantel r, Procrustes M²), `t37_pcoa.png` (PC1/PC2 per arm by `empo_2`, axis signs matched to sepp-prod), `t37_agreement.png` (hexbin of each arm's UniFrac against sepp-prod on 1,000,000 random pairs, seed `seed`), `t37_habitat_signal.png` (same-`empo_3` vs different-`empo_3` pair distances per arm, on the same pairs).
 
 ## Outputs (`results/t37/{run}/`)
 
