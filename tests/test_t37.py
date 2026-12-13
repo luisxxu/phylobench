@@ -8,7 +8,9 @@ from phylobench.t37 import (
     fasta_records,
     mantel,
     placement_rows,
+    r2_replicates,
     r_squared,
+    run_seed,
     sample_subset,
     square,
 )
@@ -106,3 +108,26 @@ def test_mantel_r_is_pearson_of_upper_triangles():
     assert r == pytest.approx(np.corrcoef(x[iu], y[iu])[0, 1])
     assert p == 1 / 200
     assert mantel(x, y, permutations=199, seed=0) == (r, p)
+
+
+def test_run_seed_prefers_the_runs_own_seed():
+    t37 = {"seed": 0, "runs": {"full": {}, "seed-3": {"seed": 3}}}
+    assert (run_seed(t37, "full"), run_seed(t37, "seed-3")) == (0, 3)
+
+
+def test_r2_replicates_pairs_gaps_by_seed():
+    import pandas as pd
+
+    permanova = pd.DataFrame(
+        {
+            "seed": [0, 0, 1, 1],
+            "arm": ["bscampp", "sepp-prod", "bscampp", "sepp-prod"],
+            "r2": [0.30, 0.20, 0.10, 0.15],
+        }
+    )
+    out = r2_replicates(permanova).set_index("arm")
+    assert list(out.index) == ["sepp-prod", "bscampp"]
+    assert out.loc["bscampp", "gap_mean"] == pytest.approx(0.025)
+    assert out.loc["bscampp", "gap_min"] == pytest.approx(-0.05)
+    assert out.loc["bscampp", "seeds_above_reference"] == 1
+    assert out.loc["sepp-prod", "r2_max"] == pytest.approx(0.20)

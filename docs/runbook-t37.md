@@ -66,6 +66,14 @@ conda activate phylobench && PYTHONPATH=src snakemake results/t37/full/figures/t
 
 `results/t37/full/figures/`: `t37_effect_sizes.png` (PERMANOVA R², Mantel r, Procrustes M²), `t37_pcoa.png` (PC1/PC2 per arm by `empo_2`, axis signs matched to sepp-prod), `t37_agreement.png` (hexbin of each arm's UniFrac against sepp-prod on 1,000,000 random pairs, seed `seed`), `t37_habitat_signal.png` (same-`empo_3` vs different-`empo_3` pair distances per arm, on the same pairs).
 
+## S5: rarefaction replicates (user, 2026-12-13)
+
+```bash
+conda activate phylobench && PYTHONPATH=src snakemake results/t37/replicates/r2.tsv -c 8 --configfile config/t37.yaml
+```
+
+Runs `seed-1` … `seed-10` (`config/t37.yaml`) re-rarefy the shared table and rerun UniFrac, PCoA and PERMANOVA per arm with that seed; with `full` (seed 0) that is 11 seeds. No Mantel/Procrustes per seed. `{arm}.unifrac.parquet` is a Snakemake `temp()` file, so a seed's distances are deleted once nothing in the run reads them (~2.4 GB per seed otherwise). Outputs: `results/t37/replicates/r2.tsv` (per arm: `seeds, r2_mean, r2_sd, r2_min, r2_max`, and the paired gap to sepp-prod `gap_mean, gap_min, gap_max, seeds_above_reference`) and `t37_r2_replicates.png`.
+
 ## Outputs (`results/t37/{run}/`)
 
 - `retained.tsv`: `stage, features, samples, reads` for `biom`, `emp-100k`, `placed-by-all-arms`, `rarefied-1000` (and `subset-500` in the pilot)

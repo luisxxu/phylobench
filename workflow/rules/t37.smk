@@ -1,4 +1,4 @@
-from phylobench.t37 import ARMS as T37_ARMS, tree_input
+from phylobench.t37 import ARMS as T37_ARMS, run_seed, tree_input
 
 # T37 (docs/runbook-t37.md): EMP beta diversity across placement arms. Inputs are the
 # T22 emp-100k/Bfull*/V4-150 placements copied from the cluster into `inputs`; no rule
@@ -54,7 +54,8 @@ rule t37_table:
             f"--biom-sha256 {T37['biom_sha256']} --mapping-sha256 {T37['mapping_sha256']}"
         ),
         stats=lambda w: (
-            f"--category {T37['category']} --depth {T37['depth']} --seed {T37['seed']}"
+            f"--category {T37['category']} --depth {T37['depth']} "
+            f"--seed {run_seed(T37, w.run)}"
         ),
         samples=lambda w: (
             f"--samples {T37['runs'][w.run]['samples']}"
@@ -79,7 +80,8 @@ rule t37_beta:
         metadata="results/t37/{run}/metadata.parquet",
         tree="results/t37/trees/{arm}.parquet",
     output:
-        distances="results/t37/{run}/{arm}.unifrac.parquet",
+        # ~0.6 GB each at 12.4k samples; kept only until compare/figures have read it.
+        distances=temp("results/t37/{run}/{arm}.unifrac.parquet"),
         pcoa="results/t37/{run}/{arm}.pcoa.parquet",
         permanova="results/t37/{run}/{arm}.permanova.tsv",
     wildcard_constraints:
@@ -91,7 +93,7 @@ rule t37_beta:
         engine=T37_ENGINE,
         stats=lambda w: (
             f"--category {T37['category']} --permutations {T37['permutations']} "
-            f"--seed {T37['seed']}"
+            f"--seed {run_seed(T37, w.run)}"
         ),
     threads: T37.get("threads", 1)
     log:
@@ -126,7 +128,9 @@ rule t37_compare:
             f"results/t37/{w.run}/{a}.pcoa.parquet results/t37/{w.run}/{a}.permanova.tsv"
             for a in T37_ARMS
         ),
-        stats=lambda w: f"--permutations {T37['permutations']} --seed {T37['seed']}",
+        stats=lambda w: (
+            f"--permutations {T37['permutations']} --seed {run_seed(T37, w.run)}"
+        ),
     threads: T37.get("threads", 1)
     log:
         "results/t37/{run}/compare.log",
@@ -141,6 +145,7 @@ rule t37_compare:
 rule t37_figures:
     input:
         rules.t37_compare.output,
+        expand("results/t37/{{run}}/{arm}.unifrac.parquet", arm=T37_ARMS),
         mapping=lambda w: T37["mapping"],
     output:
         expand(
@@ -151,7 +156,7 @@ rule t37_figures:
         python=sys.executable,
         src=T37_SRC,
         script=SCRIPTS / "t37_figures.py",
-        seed=lambda w: T37["seed"],
+        seed=lambda w: run_seed(T37, w.run),
     log:
         "results/t37/{run}/figures.log",
     conda:
@@ -160,3 +165,34 @@ rule t37_figures:
         "PYTHONPATH={params.src} {params.python} {params.script} "
         "--results results/t37/{wildcards.run} --mapping {input.mapping} "
         "--seed {params.seed} --outdir results/t37/{wildcards.run}/figures &> {log}"
+
+
+# Full-size runs (no `samples` subset) differ only in seed: their R² spread is the
+# rarefaction and permutation noise around each arm's effect size.
+rule t37_replicates:
+    input:
+        lambda w: [
+            f"results/t37/{r}/{a}.permanova.tsv"
+            for r, run in T37["runs"].items()
+            if "samples" not in run
+            for a in T37_ARMS
+        ],
+    output:
+        table="results/t37/replicates/r2.tsv",
+        figure="results/t37/replicates/t37_r2_replicates.png",
+    params:
+        python=sys.executable,
+        src=T37_SRC,
+        script=SCRIPTS / "t37_replicates.py",
+        runs=lambda w: " ".join(
+            f"--run {run_seed(T37, r)} results/t37/{r}"
+            for r, run in T37["runs"].items()
+            if "samples" not in run
+        ),
+    log:
+        "results/t37/replicates/replicates.log",
+    conda:
+        "../../envs/phylobench.yaml"
+    shell:
+        "PYTHONPATH={params.src} {params.python} {params.script} {params.runs} "
+        "--out-table {output.table} --out-figure {output.figure} &> {log}"
