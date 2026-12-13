@@ -66,6 +66,24 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
   - The `qiime2` env scripts are not run in CI. They were checked locally against unifrac 1.5.1, scikit-bio 0.7.2 and biom-format 2.1.17.
   - Cost is about 10 node-hours (UNVERIFIED); stop at 30.
 
+### T37: EMP beta diversity across placement arms (local, miint) — closes #85
+- **Week:** post-T36
+- **Description:** Do sepp-prod, bscampp, apples2 and dipper-m lead to the same community-level conclusions on real V4 data? The T22 `emp-100k` placements on Bfull\* (V4-150, hmmalign) are reused unchanged. Per arm, an insertion tree (top-LWR placement, miint `tree_resolve_placement`). One shared table: `emp-100k` ASVs ∩ the user's EMP qc_filtered BIOM ∩ ASVs placed by all four arms, samples with `empo_3`, rarefied once to 1,000 (seed 0). Per arm: unweighted UniFrac, PCoA (5 axes), PERMANOVA ~ `empo_3` (999 permutations, R² from pseudo-F). Each arm vs sepp-prod: Mantel (Pearson) and Procrustes (999 permutations). Engine: DuckDB 2.0.1 + miint v1.2.1. **Agreement, not accuracy; apples2 caveat (uDance-seeded truth). Exploratory: no pre-registered rule, no verdict.**
+- **Plan review (user, 2026-12-12; plan pre-approved, choices made without review):**
+  - User: EMP `emp-100k` on Bfull\*; arms sepp-prod, bscampp, apples2, dipper-m (CPU); depth 1,000, one seed (0); PERMANOVA on `empo_3`; the user's `emp_deblur_150bp.qc_filtered.biom` and `emp_qiime_mapping_release1.tsv` (sha256 pinned in `config/t37.yaml`).
+  - User: runs locally on the Mac (cluster full) — a deviation from x86_64-only, for the ecology steps only; no placement tool runs locally.
+  - Without review: Mantel and Procrustes are each arm vs sepp-prod (the production reference), not all pairs.
+  - Without review: Mantel is numpy (`phylobench.t37.mantel`, scikit-bio's two-sided Pearson definition): miint `skb_mantel` needs an unpinned `skb-arrow` install via `uv`.
+  - Without review: placements are parsed by `phylobench.jplace.top_placements`, not miint `read_jplace` (which assumes epa-ng field order and drops merged `nm` names).
+  - Without review: the pilot is 500 samples drawn (seed 0) after rarefaction; PCoA 5 axes as in T35.
+- **Deliverables:**
+  - [x] PR: `phylobench.t37`, `workflow/rules/t37.smk` (`t37_tree`, `t37_table`, `t37_beta`, `t37_compare`), `workflow/scripts/t37_*.py`, `t37` in `config/schema.yaml`, `config/t37.yaml`, `python-duckdb=2.0.1` in `envs/phylobench.yaml`, tests (`test_t37.py`, `test_t37_scripts.py`, `test_t37_dag.py`), `docs/runbook-t37.md`
+  - [ ] Local run (S1 copy from Barnacle by the user, S2 pilot, S3 full)
+  - [ ] Close-out PR: `results.md` section with the PERMANOVA, Mantel and Procrustes tables and `retained.tsv`
+- **Acceptance:** `pytest`, `ruff` and `snakemake --lint` pass; the pilot target plans exactly 4 `t37_tree`, 1 `t37_table`, 4 `t37_beta`, 1 `t37_compare`; Mantel r equals the Pearson r of upper triangles.
+- **Dependencies:** T19, T22, T35
+- **Agent notes:** miint's version is checked on every connect; if the community repository serves a newer build for DuckDB 2.0.1, the scripts stop. UniFrac distances from miint are float32.
+
 ---
 
 ## Merged / Deferred

@@ -1,0 +1,148 @@
+import hashlib
+
+import duckdb
+import numpy as np
+import pandas as pd
+import pytest
+from emp_helpers import run_script, write
+from t37_helpers import NAMES, SEQS, jplace, write_biom
+
+from phylobench.t37 import ARMS
+
+ENGINE = ("--miint-version", "v1.2.1", "--memory-limit", "1GB", "--threads", "1")
+SAMPLES = [f"s{i:02d}" for i in range(10)]
+GROUPS = ["soil"] * 5 + ["gut"] * 5
+# asv000006 is left unplaced by apples2, so only asv000001-5 are shared.
+PLACED = [(n, e, 0.5, 0.1) for n, e in zip(NAMES[:5], (0, 1, 3, 4, 5), strict=True)]
+PLACEMENTS = {
+    "sepp-prod": PLACED + [(NAMES[5], 2, 0.5, 0.1)],
+    "bscampp": PLACED + [(NAMES[5], 2, 0.5, 0.1)],
+    "apples2": PLACED,
+    "dipper-m": [(n, (e + 1) % 6, d, p) for n, e, d, p in PLACED]
+    + [(NAMES[5], 0, 0.5, 0.1)],
+}
+PPLACER_FIELDS = (
+    "distal_length",
+    "edge_num",
+    "like_weight_ratio",
+    "likelihood",
+    "pendant_length",
+)
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def parquet(path):
+    return duckdb.sql(f"SELECT * FROM read_parquet('{path}')").df()
+
+
+def ok(result):
+    assert result.returncode == 0, result.stderr + result.stdout
+    return result
+
+
+@pytest.fixture(scope="module")
+def run(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("t37")
+    rng = np.random.default_rng(0)
+    counts = rng.integers(0, 6, size=(10, 7))
+    counts[:5, :2] += 8
+    counts[5:, 3:5] += 8
+    counts[9] = 0
+    counts[9, 0] = 2
+    write_biom(tmp / "t.biom", SAMPLES, SEQS + ["G" * 30], counts)
+    mapping = write(
+        tmp / "map.tsv",
+        "#SampleID\tempo_3\n" + "".join(f"{s}\t{g}\n" for s, g in zip(SAMPLES, GROUPS)),
+    )
+    queries = write(
+        tmp / "queries.fasta", "".join(f">{n}\n{s}\n" for n, s in zip(NAMES, SEQS))
+    )
+    for arm, rows in PLACEMENTS.items():
+        fields = PPLACER_FIELDS if arm == "sepp-prod" else None
+        write(tmp / f"{arm}.jplace", jplace(rows, fields) if fields else jplace(rows))
+        ok(run_script("t37_tree.py", "--jplace", tmp / f"{arm}.jplace", *ENGINE,
+                      "--out", tmp / "trees" / f"{arm}.parquet"))  # fmt: skip
+    table = ok(run_script(
+        "t37_table.py", "--biom", tmp / "t.biom", "--biom-sha256", sha(tmp / "t.biom"),
+        "--mapping", mapping, "--mapping-sha256", sha(mapping), "--queries", queries,
+        *[x for a in ARMS for x in ("--tree", a, tmp / "trees" / f"{a}.parquet")],
+        "--category", "empo_3", "--depth", "5", "--seed", "0", *ENGINE,
+        "--out-table", tmp / "rarefied.parquet", "--out-metadata", tmp / "meta.parquet",
+        "--out-retained", tmp / "retained.tsv",
+    ))  # fmt: skip
+    arms = []
+    for arm in ARMS:
+        ok(run_script(
+            "t37_beta.py", "--arm", arm, "--table", tmp / "rarefied.parquet",
+            "--tree", tmp / "trees" / f"{arm}.parquet",
+            "--metadata", tmp / "meta.parquet",
+            "--category", "empo_3", "--permutations", "19", "--seed", "0", *ENGINE,
+            "--out-distances", tmp / f"{arm}.unifrac.parquet",
+            "--out-pcoa", tmp / f"{arm}.pcoa.parquet",
+            "--out-permanova", tmp / f"{arm}.permanova.tsv",
+        ))  # fmt: skip
+        arms += [
+            "--arm",
+            arm,
+            *(
+                tmp / f"{arm}.{k}"
+                for k in ("unifrac.parquet", "pcoa.parquet", "permanova.tsv")
+            ),
+        ]
+    ok(run_script(
+        "t37_compare.py", *arms, "--permutations", "19", "--seed", "0", *ENGINE,
+        "--out-permanova", tmp / "permanova.tsv", "--out-mantel", tmp / "mantel.tsv",
+        "--out-procrustes", tmp / "procrustes.tsv",
+    ))  # fmt: skip
+    return tmp, table
+
+
+def test_trees_insert_every_placed_query(run):
+    tmp, _ = run
+    tips = set(parquet(tmp / "trees" / "apples2.parquet").query("is_tip")["name"])
+    assert tips == {"G1", "G2", "G3", "G4", *NAMES[:5]}
+
+
+def test_table_keeps_shared_asvs_and_drops_shallow_samples(run):
+    tmp, _ = run
+    retained = pd.read_csv(tmp / "retained.tsv", sep="\t").set_index("stage")
+    assert retained.loc["biom", "features"] == 7
+    assert retained.loc["emp-100k", "features"] == 6
+    assert retained.loc["placed-by-all-arms", "features"] == 5
+    assert retained.loc["rarefied-5", "samples"] == 9
+    table = parquet(tmp / "rarefied.parquet")
+    assert set(table["feature_id"]) <= set(NAMES[:5])
+    assert (table.groupby("sample_id")["value"].sum() == 5).all()
+
+
+def test_table_refuses_a_wrong_checksum(run, tmp_path):
+    tmp, _ = run
+    result = run_script(
+        "t37_table.py", "--biom", tmp / "t.biom", "--biom-sha256", "0" * 64,
+        "--mapping", tmp / "map.tsv", "--mapping-sha256", "0" * 64,
+        "--queries", tmp / "queries.fasta",
+        "--tree", "sepp-prod", tmp / "trees" / "sepp-prod.parquet",
+        "--category", "empo_3", "--depth", "5", "--seed", "0", *ENGINE,
+        "--out-table", tmp_path / "a", "--out-metadata", tmp_path / "b",
+        "--out-retained", tmp_path / "c",
+    )  # fmt: skip
+    assert result.returncode != 0 and "sha256" in result.stderr
+
+
+def test_compare_reports_each_arm_against_sepp_prod(run):
+    tmp, _ = run
+    permanova = pd.read_csv(tmp / "permanova.tsv", sep="\t")
+    assert list(permanova["arm"]) == list(ARMS)
+    assert permanova["r2"].between(0, 1).all() and (permanova["samples"] == 9).all()
+    mantel = pd.read_csv(tmp / "mantel.tsv", sep="\t").set_index("arm")
+    procrustes = pd.read_csv(tmp / "procrustes.tsv", sep="\t").set_index("arm")
+    assert (
+        list(mantel.index)
+        == ["bscampp", "apples2", "dipper-m"]
+        == list(procrustes.index)
+    )
+    assert mantel.loc["bscampp", "r"] == pytest.approx(1)
+    assert procrustes.loc["bscampp", "m2"] == pytest.approx(0, abs=1e-6)
