@@ -89,15 +89,10 @@ def test_r_squared_matches_between_over_total():
 
 
 def test_square_places_pairs_symmetrically():
-    m = square(
-        ["b", "a", "c"],
-        np.array(["a", "a"]),
-        np.array(["b", "c"]),
-        np.array([1.0, 2.0]),
-    )
+    m = square(3, np.array([0, 0]), np.array([1, 2]), np.array([1.0, 2.0]))
     assert m.tolist() == [[0, 1, 2], [1, 0, 0], [2, 0, 0]]
     with pytest.raises(ValueError):
-        square(["a", "b"], np.array(["a"]), np.array(["z"]), np.array([1.0]))
+        square(2, np.array([0]), np.array([-1]), np.array([1.0]))
 
 
 def test_mantel_r_is_pearson_of_upper_triangles():
