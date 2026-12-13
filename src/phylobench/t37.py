@@ -62,13 +62,11 @@ def r_squared(f_stat: float, n: int, groups: int) -> float:
     return between / (between + n - groups)
 
 
-def square(ids: list[str], a: np.ndarray, b: np.ndarray, d: np.ndarray) -> np.ndarray:
-    """Symmetric matrix over sorted ids from (a, b, distance) pairs, zero diagonal."""
-    order = np.asarray(sorted(ids))
-    if not (np.isin(a, order).all() and np.isin(b, order).all()):
-        raise ValueError("pair names outside ids")
-    i, j = np.searchsorted(order, a), np.searchsorted(order, b)
-    m = np.zeros((len(order), len(order)))
+def square(n: int, i: np.ndarray, j: np.ndarray, d: np.ndarray) -> np.ndarray:
+    """Symmetric n x n matrix from (row, column, distance) pairs, zero diagonal."""
+    if not (((i >= 0) & (i < n)).all() and ((j >= 0) & (j < n)).all()):
+        raise ValueError("pair index outside the matrix")
+    m = np.zeros((n, n))
     m[i, j] = d
     m[j, i] = d
     return m

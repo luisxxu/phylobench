@@ -9,11 +9,16 @@ from t37_common import connect
 from phylobench.t37 import PCOA_DIMS, REFERENCE, mantel, square
 
 
-def matrix(con, path: Path, ids: list[str]):
+def matrix(con, path: Path, n: int):
+    # Names are joined to indices here: np.isin on object arrays is O(pairs x ids).
     pairs = con.execute(
-        "SELECT sample_a, sample_b, distance FROM read_parquet(?)", [str(path)]
+        "SELECT coalesce(a.idx, -1) AS i, coalesce(b.idx, -1) AS j, p.distance "
+        "FROM read_parquet(?) p "
+        "LEFT JOIN ids a ON p.sample_a = a.sample_id "
+        "LEFT JOIN ids b ON p.sample_b = b.sample_id",
+        [str(path)],
     ).fetchnumpy()
-    return square(ids, pairs["sample_a"], pairs["sample_b"], pairs["distance"])
+    return square(n, pairs["i"], pairs["j"], pairs["distance"])
 
 
 def main():
@@ -37,13 +42,14 @@ def main():
         raise SystemExit(f"no {REFERENCE} arm")
     con = connect(args.miint_version, args.memory_limit, args.threads)
     ref_dist, ref_pcoa, _ = arms[REFERENCE]
-    ids = [
-        s
-        for (s,) in con.execute(
-            "SELECT DISTINCT sample_id FROM read_parquet(?) ORDER BY 1", [str(ref_pcoa)]
-        ).fetchall()
-    ]
-    reference = matrix(con, ref_dist, ids)
+    con.execute(
+        "CREATE TABLE ids AS SELECT sample_id, "
+        "(row_number() OVER (ORDER BY sample_id) - 1)::BIGINT AS idx "
+        "FROM (SELECT DISTINCT sample_id FROM read_parquet(?))",
+        [str(ref_pcoa)],
+    )
+    (n,) = con.execute("SELECT count(*) FROM ids").fetchone()
+    reference = matrix(con, ref_dist, n)
     con.execute(
         "CREATE TABLE ref_pcoa AS "
         "SELECT sample_id, axis, coordinate FROM read_parquet(?)",
@@ -54,9 +60,9 @@ def main():
     for arm, (dist, pcoa, _) in arms.items():
         if arm == REFERENCE:
             continue
-        r, p = mantel(reference, matrix(con, dist, ids), args.permutations, args.seed)
+        r, p = mantel(reference, matrix(con, dist, n), args.permutations, args.seed)
         mantel_rows.append(
-            {"reference": REFERENCE, "arm": arm, "samples": len(ids), "r": r, "p": p,
+            {"reference": REFERENCE, "arm": arm, "samples": n, "r": r, "p": p,
              "permutations": args.permutations}
         )  # fmt: skip
         con.execute(
@@ -70,7 +76,7 @@ def main():
             f"permutations := {args.permutations}, seed := {args.seed})"
         ).fetchone()
         procrustes_rows.append(
-            {"reference": REFERENCE, "arm": arm, "samples": len(ids), "dims": PCOA_DIMS,
+            {"reference": REFERENCE, "arm": arm, "samples": n, "dims": PCOA_DIMS,
              "m2": m2, "p": p, "permutations": args.permutations}
         )  # fmt: skip
 
