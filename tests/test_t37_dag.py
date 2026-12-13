@@ -2,9 +2,9 @@ import yaml
 from snakemake.utils import validate
 from test_workflow_dag import ROOT, planned_blocks, repo  # noqa: F401
 
-from phylobench.t37 import ARMS
+from phylobench.t37 import ARMS, tree_input
 
-INPUTS = [f"{a}.jplace" for a in ARMS] + [
+INPUTS = [tree_input(".", a)[2:] for a in ARMS] + [
     "queries.fasta",
     "emp_deblur_150bp.qc_filtered.biom",
     "emp_qiime_mapping_release1.tsv",

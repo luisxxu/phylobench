@@ -7,6 +7,14 @@ from phylobench.jplace import top_placements
 ARMS = ("sepp-prod", "bscampp", "apples2", "dipper-m")
 REFERENCE = "sepp-prod"
 PCOA_DIMS = 5
+# The DIPPER adapter's jplace keeps only the edge (distal/pendant are null), so dipper-m
+# uses DIPPER's own output tree, which already holds every query with branch lengths.
+NEWICK_ARMS = ("dipper-m",)
+
+
+def tree_input(inputs: str, arm: str) -> str:
+    """The copied cluster file an arm's insertion tree is built from."""
+    return f"{inputs}/{arm}.nwk" if arm in NEWICK_ARMS else f"{inputs}/{arm}.jplace"
 
 
 def placement_rows(doc: dict) -> list[dict]:

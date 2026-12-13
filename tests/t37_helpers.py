@@ -40,8 +40,11 @@ def write_biom(path, samples, observations, counts):
             )
 
 
-def jplace(placements, fields=("edge_num", "likelihood", "like_weight_ratio",
-                               "distal_length", "pendant_length")):  # fmt: skip
+EPA_FIELDS = ("edge_num", "likelihood", "like_weight_ratio", "distal_length",
+              "pendant_length")  # fmt: skip
+
+
+def jplace(placements, fields=EPA_FIELDS, tree=BACKBONE):
     """placements: (name, edge, distal, pendant); pplacer-style field order if asked."""
     records = []
     for name, edge, distal, pendant in placements:
@@ -50,7 +53,7 @@ def jplace(placements, fields=("edge_num", "likelihood", "like_weight_ratio",
         records.append({"p": [[values[k] for k in fields]], "n": [name]})
     return json.dumps(
         {
-            "tree": BACKBONE,
+            "tree": tree,
             "placements": records,
             "fields": list(fields),
             "version": 3,

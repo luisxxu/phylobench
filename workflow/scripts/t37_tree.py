@@ -1,4 +1,5 @@
-"""One arm's insertion tree: top placements resolved into its jplace tree (miint)."""
+"""One arm's insertion tree (miint): a jplace's top placements resolved into its
+tree, or a tool's own Newick insertion tree as is (see phylobench.t37.NEWICK_ARMS)."""
 
 import argparse
 import json
@@ -14,16 +15,24 @@ from phylobench.t37 import placement_rows
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--jplace", type=Path, required=True)
+    parser.add_argument("--input", type=Path, required=True, help=".jplace or .nwk")
     parser.add_argument("--miint-version", required=True)
     parser.add_argument("--memory-limit", required=True)
     parser.add_argument("--threads", type=int, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
-    doc = parse_jplace(args.jplace.read_text())
-    placements = pd.DataFrame(placement_rows(doc))
     con = connect(args.miint_version, args.memory_limit, args.threads)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    if args.input.suffix == ".nwk":
+        con.execute(
+            f"COPY (SELECT * FROM read_newick(?)) TO '{args.out}' (FORMAT parquet)",
+            [str(args.input)],
+        )
+        print(f"{args.input}: tool's own insertion tree")
+        return
+    doc = parse_jplace(args.input.read_text())
+    placements = pd.DataFrame(placement_rows(doc))
     with tempfile.TemporaryDirectory() as tmp:
         # read_jplace_newick parses the whole file as strict JSON; pplacer's bare
         # nan/inf rows would break it, so only the tree is handed over.
@@ -35,12 +44,29 @@ def main():
         )
     con.register("placements_df", placements)
     con.execute("CREATE TABLE placements AS SELECT * FROM placements_df")
-    args.out.parent.mkdir(parents=True, exist_ok=True)
+    # APPLES-2 writes its own least-squares backbone, with negative branch lengths;
+    # UniFrac needs non-negative ones, so they are clamped to 0 and counted.
+    (edges,) = con.execute(
+        "SELECT count(*) FROM backbone WHERE branch_length < 0"
+    ).fetchone()
+    con.execute("UPDATE backbone SET branch_length = 0 WHERE branch_length < 0")
+    (moved,) = con.execute(
+        "SELECT count(*) FROM placements p JOIN backbone b USING (edge_id) "
+        "WHERE p.distal_length < 0 OR p.pendant_length < 0 "
+        "OR p.distal_length > b.branch_length"
+    ).fetchone()
+    con.execute(
+        "UPDATE placements p SET "
+        "distal_length = least(greatest(p.distal_length, 0), b.branch_length), "
+        "pendant_length = greatest(p.pendant_length, 0) "
+        "FROM backbone b WHERE p.edge_id = b.edge_id"
+    )
+    print(f"clamped: {edges} negative backbone edges, {moved} placements")
     con.execute(
         "COPY (SELECT * FROM tree_resolve_placement('backbone', 'placements')) "
         f"TO '{args.out}' (FORMAT parquet)"
     )
-    print(f"{args.jplace}: {len(placements)} placed queries")
+    print(f"{args.input}: {len(placements)} placed queries")
 
 
 if __name__ == "__main__":

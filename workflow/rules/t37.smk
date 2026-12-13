@@ -1,4 +1,4 @@
-from phylobench.t37 import ARMS as T37_ARMS
+from phylobench.t37 import ARMS as T37_ARMS, tree_input
 
 # T37 (docs/runbook-t37.md): EMP beta diversity across placement arms. Inputs are the
 # T22 emp-100k/Bfull*/V4-150 placements copied from the cluster into `inputs`; no rule
@@ -14,7 +14,7 @@ T37_ENGINE = (
 
 rule t37_tree:
     input:
-        lambda w: f"{T37['inputs']}/{w.arm}.jplace",
+        lambda w: tree_input(T37["inputs"], w.arm),
     output:
         "results/t37/trees/{arm}.parquet",
     wildcard_constraints:
@@ -30,7 +30,7 @@ rule t37_tree:
     conda:
         "../../envs/phylobench.yaml"
     shell:
-        "PYTHONPATH={params.src} {params.python} {params.script} --jplace {input} "
+        "PYTHONPATH={params.src} {params.python} {params.script} --input {input} "
         "{params.engine} --out {output} &> {log}"
 
 

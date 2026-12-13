@@ -1,7 +1,7 @@
 # T37 runbook: EMP beta diversity across placement arms (local)
 
 sepp-prod, bscampp, apples2 and dipper-m placements of `emp-100k` on Bfull\* (V4-150, hmmalign; T22) are compared downstream:
-1. One insertion tree per arm (top-LWR placement per ASV, resolved into the jplace tree by miint `tree_resolve_placement`).
+1. One insertion tree per arm: top-LWR placement per ASV resolved into the jplace tree by miint `tree_resolve_placement`; for dipper-m, DIPPER's own output tree (`dipper.nwk`), because the DIPPER adapter's jplace keeps only the edge (distal and pendant lengths are null). APPLES-2's jplace holds its own least-squares backbone with negative lengths: those are clamped to 0, and placements onto their edge (`results/t37/trees/{arm}.log` gives the counts).
 2. One shared table: ASVs in `emp-100k` ∩ ASVs in the EMP qc_filtered BIOM ∩ ASVs placed by all four arms, restricted to samples with `empo_3`, rarefied once to 1,000 reads (seed 0).
 3. Per arm: unweighted UniFrac, PCoA (5 axes), PERMANOVA ~ `empo_3` (999 permutations, seed 0; R² recovered from pseudo-F).
 4. Each arm against sepp-prod: Mantel (Pearson, two-sided, 999 permutations) on UniFrac, Procrustes (5 axes, 999 permutations) on PCoA.
@@ -19,7 +19,8 @@ Engine: DuckDB 2.0.1 (`python-duckdb` in `envs/phylobench.yaml`) + community ext
 | `emp_deblur_150bp.qc_filtered.biom` | user download, sha256 `1f6b2a05…059f` (checked by `t37_table`) |
 | `emp_qiime_mapping_release1.tsv` | user download, sha256 `98343e56…bd81` (checked by `t37_table`) |
 | `queries.fasta` | Barnacle `results/emp-100k/regions/V4-150/queries.fasta` (ASV name ↔ sequence) |
-| `{sepp-prod,bscampp,apples2,dipper-m}.jplace` | Barnacle `results/emp-100k/Bfull/V4-150/{raw/sepp-prod,hmmalign/bscampp,hmmalign/apples2,hmmalign/dipper-m}/placements.jplace` |
+| `{sepp-prod,bscampp,apples2}.jplace` | Barnacle `results/emp-100k/Bfull/V4-150/{raw/sepp-prod,hmmalign/bscampp,hmmalign/apples2}/placements.jplace` |
+| `dipper-m.nwk` | Barnacle `results/emp-100k/Bfull/V4-150/hmmalign/dipper-m/dipper.nwk` |
 
 ## S1: copy the placements (user, from the Mac, in this checkout)
 
@@ -28,7 +29,11 @@ scp barnacle.ucsd.edu:/ddn_scratch/lxxu/phylobench/results/emp-100k/regions/V4-1
 ```
 
 ```bash
-for a in raw/sepp-prod hmmalign/bscampp hmmalign/apples2 hmmalign/dipper-m; do scp barnacle.ucsd.edu:/ddn_scratch/lxxu/phylobench/results/emp-100k/Bfull/V4-150/$a/placements.jplace data/t37/${a#*/}.jplace; done
+for a in raw/sepp-prod hmmalign/bscampp hmmalign/apples2; do scp barnacle.ucsd.edu:/ddn_scratch/lxxu/phylobench/results/emp-100k/Bfull/V4-150/$a/placements.jplace data/t37/${a#*/}.jplace; done
+```
+
+```bash
+scp barnacle.ucsd.edu:/ddn_scratch/lxxu/phylobench/results/emp-100k/Bfull/V4-150/hmmalign/dipper-m/dipper.nwk data/t37/dipper-m.nwk
 ```
 
 ```bash
