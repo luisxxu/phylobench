@@ -1,6 +1,7 @@
 """EMP beta diversity across placement arms (T37, docs/runbook-t37.md)."""
 
 import numpy as np
+import pandas as pd
 
 from phylobench.jplace import top_placements
 
@@ -15,6 +16,38 @@ NEWICK_ARMS = ("dipper-m",)
 def tree_input(inputs: str, arm: str) -> str:
     """The copied cluster file an arm's insertion tree is built from."""
     return f"{inputs}/{arm}.nwk" if arm in NEWICK_ARMS else f"{inputs}/{arm}.jplace"
+
+
+def run_seed(t37: dict, run: str) -> int:
+    """A run's rarefaction and permutation seed: its own, else the T37 default."""
+    return t37["runs"][run].get("seed", t37["seed"])
+
+
+def r2_replicates(permanova: pd.DataFrame) -> pd.DataFrame:
+    """Per arm, PERMANOVA R² across seeds and its paired gap to the reference arm.
+
+    `permanova` has one row per (seed, arm); a gap is arm minus reference at one seed.
+    """
+    r2 = permanova.pivot(index="seed", columns="arm", values="r2")
+    gap = r2.sub(r2[REFERENCE], axis=0)
+    return (
+        pd.DataFrame(
+            {
+                "seeds": r2.count(),
+                "r2_mean": r2.mean(),
+                "r2_sd": r2.std(),
+                "r2_min": r2.min(),
+                "r2_max": r2.max(),
+                "gap_mean": gap.mean(),
+                "gap_min": gap.min(),
+                "gap_max": gap.max(),
+                "seeds_above_reference": (gap > 0).sum(),
+            }
+        )
+        .reindex([a for a in ARMS if a in r2.columns])
+        .rename_axis("arm")
+        .reset_index()
+    )
 
 
 def placement_rows(doc: dict) -> list[dict]:

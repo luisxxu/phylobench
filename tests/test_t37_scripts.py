@@ -185,3 +185,16 @@ def test_figures_are_written(run, tmp_path):
         "t37_habitat_signal.png",
         "t37_pcoa.png",
     ]
+
+
+def test_replicates_summarise_every_seed(run, tmp_path):
+    tmp, _ = run
+    ok(run_script(
+        "t37_replicates.py", "--run", "0", tmp, "--run", "1", tmp,
+        "--out-table", tmp_path / "r2.tsv", "--out-figure", tmp_path / "r2.png",
+    ))  # fmt: skip
+    summary = pd.read_csv(tmp_path / "r2.tsv", sep="\t").set_index("arm")
+    assert list(summary.index) == list(ARMS) and (summary["seeds"] == 2).all()
+    assert (summary["gap_mean"].loc["sepp-prod"] == 0) and (
+        tmp_path / "r2.png"
+    ).exists()
