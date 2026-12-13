@@ -136,3 +136,27 @@ rule t37_compare:
         "PYTHONPATH={params.src} {params.python} {params.script} {params.arms} {params.stats} "
         "{params.engine} --out-permanova {output.permanova} --out-mantel {output.mantel} "
         "--out-procrustes {output.procrustes} &> {log}"
+
+
+rule t37_figures:
+    input:
+        rules.t37_compare.output,
+        mapping=lambda w: T37["mapping"],
+    output:
+        expand(
+            "results/t37/{{run}}/figures/t37_{name}.png",
+            name=("effect_sizes", "pcoa", "agreement", "habitat_signal"),
+        ),
+    params:
+        python=sys.executable,
+        src=T37_SRC,
+        script=SCRIPTS / "t37_figures.py",
+        seed=lambda w: T37["seed"],
+    log:
+        "results/t37/{run}/figures.log",
+    conda:
+        "../../envs/phylobench.yaml"
+    shell:
+        "PYTHONPATH={params.src} {params.python} {params.script} "
+        "--results results/t37/{wildcards.run} --mapping {input.mapping} "
+        "--seed {params.seed} --outdir results/t37/{wildcards.run}/figures &> {log}"

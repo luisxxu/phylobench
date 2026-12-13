@@ -12,6 +12,7 @@ from phylobench.t37 import ARMS
 ENGINE = ("--miint-version", "v1.2.1", "--memory-limit", "1GB", "--threads", "1")
 SAMPLES = [f"s{i:02d}" for i in range(10)]
 GROUPS = ["soil"] * 5 + ["gut"] * 5
+EMPO_2 = {"soil": "Non-saline", "gut": "Animal"}
 # asv000006 is left unplaced by apples2, so only asv000001-5 are shared.
 PLACED = [(n, e, 0.5, 0.1) for n, e in zip(NAMES[:5], (0, 1, 3, 4, 5), strict=True)]
 PLACEMENTS = {
@@ -60,7 +61,8 @@ def run(tmp_path_factory):
     write_biom(tmp / "t.biom", SAMPLES, SEQS + ["G" * 30], counts)
     mapping = write(
         tmp / "map.tsv",
-        "#SampleID\tempo_3\n" + "".join(f"{s}\t{g}\n" for s, g in zip(SAMPLES, GROUPS)),
+        "#SampleID\tempo_2\tempo_3\n"
+        + "".join(f"{s}\t{EMPO_2[g]}\t{g}\n" for s, g in zip(SAMPLES, GROUPS)),
     )
     queries = write(
         tmp / "queries.fasta", "".join(f">{n}\n{s}\n" for n, s in zip(NAMES, SEQS))
@@ -169,3 +171,17 @@ def test_compare_reports_each_arm_against_sepp_prod(run):
     )
     assert mantel.loc["bscampp", "r"] == pytest.approx(1)
     assert procrustes.loc["bscampp", "m2"] == pytest.approx(0, abs=1e-6)
+
+
+def test_figures_are_written(run, tmp_path):
+    tmp, _ = run
+    ok(run_script(
+        "t37_figures.py", "--results", tmp, "--mapping", tmp / "map.tsv",
+        "--outdir", tmp_path,
+    ))  # fmt: skip
+    assert sorted(f.name for f in tmp_path.iterdir()) == [
+        "t37_agreement.png",
+        "t37_effect_sizes.png",
+        "t37_habitat_signal.png",
+        "t37_pcoa.png",
+    ]
