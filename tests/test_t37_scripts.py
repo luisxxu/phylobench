@@ -18,9 +18,12 @@ PLACEMENTS = {
     "sepp-prod": PLACED + [(NAMES[5], 2, 0.5, 0.1)],
     "bscampp": PLACED + [(NAMES[5], 2, 0.5, 0.1)],
     "apples2": PLACED,
-    "dipper-m": [(n, (e + 1) % 6, d, p) for n, e, d, p in PLACED]
-    + [(NAMES[5], 0, 0.5, 0.1)],
 }
+# dipper-m is DIPPER's own insertion tree (phylobench.t37.NEWICK_ARMS).
+DIPPER = (
+    "(((G1:1,asv000002:0.4):0.5,(G2:1,asv000001:0.3):0.2):1,((G3:1,(asv000003:0.2,"
+    "asv000006:0.2):0.1):0.5,(G4:2,(asv000004:0.1,asv000005:0.1):0.3):1):1);\n"
+)
 PPLACER_FIELDS = (
     "distal_length",
     "edge_num",
@@ -63,8 +66,11 @@ def run(tmp_path_factory):
     for arm, rows in PLACEMENTS.items():
         fields = PPLACER_FIELDS if arm == "sepp-prod" else None
         write(tmp / f"{arm}.jplace", jplace(rows, fields) if fields else jplace(rows))
-        ok(run_script("t37_tree.py", "--jplace", tmp / f"{arm}.jplace", *ENGINE,
+        ok(run_script("t37_tree.py", "--input", tmp / f"{arm}.jplace", *ENGINE,
                       "--out", tmp / "trees" / f"{arm}.parquet"))  # fmt: skip
+    write(tmp / "dipper-m.nwk", DIPPER)
+    ok(run_script("t37_tree.py", "--input", tmp / "dipper-m.nwk", *ENGINE,
+                  "--out", tmp / "trees" / "dipper-m.parquet"))  # fmt: skip
     table = ok(run_script(
         "t37_table.py", "--biom", tmp / "t.biom", "--biom-sha256", sha(tmp / "t.biom"),
         "--mapping", mapping, "--mapping-sha256", sha(mapping), "--queries", queries,
@@ -104,6 +110,13 @@ def test_trees_insert_every_placed_query(run):
     tmp, _ = run
     tips = set(parquet(tmp / "trees" / "apples2.parquet").query("is_tip")["name"])
     assert tips == {"G1", "G2", "G3", "G4", *NAMES[:5]}
+
+
+def test_newick_arm_keeps_the_tools_own_tree(run):
+    tmp, _ = run
+    tree = parquet(tmp / "trees" / "dipper-m.parquet")
+    assert set(tree.query("is_tip")["name"]) == {"G1", "G2", "G3", "G4", *NAMES}
+    assert tree.query("name == 'asv000002'")["branch_length"].item() == 0.4
 
 
 def test_table_keeps_shared_asvs_and_drops_shallow_samples(run):

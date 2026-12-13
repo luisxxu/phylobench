@@ -76,6 +76,7 @@ Each ticket has: **Week**, **Description**, **Deliverables**, **Acceptance** (wh
   - Without review: Mantel is numpy (`phylobench.t37.mantel`, scikit-bio's two-sided Pearson definition): miint `skb_mantel` needs an unpinned `skb-arrow` install via `uv`.
   - Without review: placements are parsed by `phylobench.jplace.top_placements`, not miint `read_jplace` (which assumes epa-ng field order and drops merged `nm` names).
   - Without review: the pilot is 500 samples drawn (seed 0) after rarefaction; PCoA 5 axes as in T35.
+  - Without review (found in the pilot): dipper-m uses DIPPER's own `dipper.nwk` insertion tree, because the adapter's jplace has null distal/pendant lengths for every query.
 - **Deliverables:**
   - [x] PR: `phylobench.t37`, `workflow/rules/t37.smk` (`t37_tree`, `t37_table`, `t37_beta`, `t37_compare`), `workflow/scripts/t37_*.py`, `t37` in `config/schema.yaml`, `config/t37.yaml`, `python-duckdb=2.0.1` in `envs/phylobench.yaml`, tests (`test_t37.py`, `test_t37_scripts.py`, `test_t37_dag.py`), `docs/runbook-t37.md`
   - [ ] Local run (S1 copy from Barnacle by the user, S2 pilot, S3 full)
