@@ -61,7 +61,8 @@ def effect_sizes(con, results: Path):
 
 
 def pcoa(con, results: Path, mapping: Path):
-    fig, axes = plt.subplots(2, 2, figsize=(9, 8.4), layout="constrained")
+    # One row at 13.33 in wide: fills a 16:9 slide below its title.
+    fig, axes = plt.subplots(1, 4, figsize=(13.33, 4.3), layout="constrained")
     reference = None
     for ax, arm in zip(axes.flat, ARMS, strict=True):
         df = table(
@@ -97,16 +98,15 @@ def pcoa(con, results: Path, mapping: Path):
         for h, c in HABITAT_COLORS.items()
     ]
     fig.legend(
-        handles=handles, loc="outside right center", frameon=False, title="empo_2"
-    )
-    fig.suptitle(
-        "Unweighted UniFrac PCoA per placement tool (axis signs matched to SEPP)"
-    )
+        handles=handles, loc="outside upper center", ncols=len(handles),
+        frameon=False, fontsize=11,
+    )  # fmt: skip
     footnote(
         fig,
+        "Unweighted UniFrac PCoA; axis signs matched to SEPP. Colour is empo_2; "
+        "PERMANOVA tests the finer empo_3.",
         AGREEMENT,
         DIPPER_NOTE,
-        "Colour is empo_2; PERMANOVA tests the finer empo_3.",
     )
     return fig
 
