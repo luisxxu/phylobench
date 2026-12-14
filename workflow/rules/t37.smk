@@ -1,4 +1,10 @@
-from phylobench.t37 import ARMS as T37_ARMS, run_seed, tree_input
+from phylobench.t37 import (
+    ARMS as T37_ARMS,
+    replicate_runs,
+    run_seed,
+    tree_dir,
+    tree_input,
+)
 
 # T37 (docs/runbook-t37.md): EMP beta diversity across placement arms. Inputs are the
 # T22 emp-100k/Bfull*/V4-150 placements copied from the cluster into `inputs`; no rule
@@ -34,12 +40,37 @@ rule t37_tree:
         "{params.engine} --out {output} &> {log}"
 
 
+rule t37_tree_midpoint:
+    input:
+        arm=lambda w: tree_input(T37["inputs"], w.arm),
+        backbone=lambda w: f"{T37['inputs']}/sepp-prod.jplace",
+        queries=lambda w: f"{T37['inputs']}/queries.fasta",
+    output:
+        "results/t37/trees-midpoint/{arm}.parquet",
+    wildcard_constraints:
+        arm="|".join(T37_ARMS),
+    params:
+        python=sys.executable,
+        src=T37_SRC,
+        script=SCRIPTS / "t37_tree.py",
+        engine=T37_ENGINE,
+    threads: T37.get("threads", 1)
+    log:
+        "results/t37/trees-midpoint/{arm}.log",
+    conda:
+        "../../envs/phylobench.yaml"
+    shell:
+        "PYTHONPATH={params.src} {params.python} {params.script} --input {input.arm} "
+        "--midpoint-backbone {input.backbone} --queries {input.queries} "
+        "{params.engine} --out {output} &> {log}"
+
+
 rule t37_table:
     input:
         biom=lambda w: T37["biom"],
         mapping=lambda w: T37["mapping"],
         queries=lambda w: f"{T37['inputs']}/queries.fasta",
-        trees=expand("results/t37/trees/{arm}.parquet", arm=T37_ARMS),
+        trees=lambda w: [f"{tree_dir(T37, w.run)}/{a}.parquet" for a in T37_ARMS],
     output:
         table="results/t37/{run}/rarefied.parquet",
         metadata="results/t37/{run}/metadata.parquet",
@@ -49,7 +80,9 @@ rule t37_table:
         src=T37_SRC,
         script=SCRIPTS / "t37_table.py",
         engine=T37_ENGINE,
-        trees=" ".join(f"--tree {a} results/t37/trees/{a}.parquet" for a in T37_ARMS),
+        trees=lambda w: " ".join(
+            f"--tree {a} {tree_dir(T37, w.run)}/{a}.parquet" for a in T37_ARMS
+        ),
         sha=lambda w: (
             f"--biom-sha256 {T37['biom_sha256']} --mapping-sha256 {T37['mapping_sha256']}"
         ),
@@ -78,7 +111,7 @@ rule t37_beta:
     input:
         table="results/t37/{run}/rarefied.parquet",
         metadata="results/t37/{run}/metadata.parquet",
-        tree="results/t37/trees/{arm}.parquet",
+        tree=lambda w: f"{tree_dir(T37, w.run)}/{w.arm}.parquet",
     output:
         # ~0.6 GB each at 12.4k samples; kept only until compare/figures have read it.
         distances=temp("results/t37/{run}/{arm}.unifrac.parquet"),
@@ -173,8 +206,7 @@ rule t37_replicates:
     input:
         lambda w: [
             f"results/t37/{r}/{a}.permanova.tsv"
-            for r, run in T37["runs"].items()
-            if "samples" not in run
+            for r in replicate_runs(T37)
             for a in T37_ARMS
         ],
     output:
@@ -185,9 +217,7 @@ rule t37_replicates:
         src=T37_SRC,
         script=SCRIPTS / "t37_replicates.py",
         runs=lambda w: " ".join(
-            f"--run {run_seed(T37, r)} results/t37/{r}"
-            for r, run in T37["runs"].items()
-            if "samples" not in run
+            f"--run {run_seed(T37, r)} results/t37/{r}" for r in replicate_runs(T37)
         ),
     log:
         "results/t37/replicates/replicates.log",

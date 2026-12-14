@@ -198,3 +198,19 @@ def test_replicates_summarise_every_seed(run, tmp_path):
     assert (summary["gap_mean"].loc["sepp-prod"] == 0) and (
         tmp_path / "r2.png"
     ).exists()
+
+
+@pytest.mark.parametrize("arm", ["apples2", "dipper-m"])
+def test_midpoint_trees_share_the_backbone_with_pendant_zero(run, tmp_path, arm):
+    tmp, _ = run
+    source = tmp / ("dipper-m.nwk" if arm == "dipper-m" else f"{arm}.jplace")
+    ok(run_script(
+        "t37_tree.py", "--input", source,
+        "--midpoint-backbone", tmp / "sepp-prod.jplace",
+        "--queries", tmp / "queries.fasta", *ENGINE, "--out", tmp_path / "t.parquet",
+    ))  # fmt: skip
+    tree = parquet(tmp_path / "t.parquet")
+    tips = tree.query("is_tip").set_index("name")["branch_length"]
+    assert {"G1", "G2", "G3", "G4"} <= set(tips.index)
+    assert tips.loc["G4"] == pytest.approx(1.0)  # half of G4's 2.0, by the backbone
+    assert (tips.filter(like="asv") == 0).all()

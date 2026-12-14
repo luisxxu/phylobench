@@ -123,6 +123,7 @@ properties:
           properties:
             samples: {type: integer, minimum: 1}
             seed: {type: integer, minimum: 0}
+            insertion: {type: string, enum: [placed, midpoint]}
     default: {}
   timeout_s:
     type: integer
