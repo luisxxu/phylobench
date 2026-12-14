@@ -18,6 +18,9 @@ t37:
     pilot:
       samples: 500
     full: {}
+    # Sensitivity (user, 2026-12-13): every arm's top edge on the sepp-prod backbone,
+    # at the edge midpoint with pendant 0, so arms differ only in the edge chosen.
+    midpoint: {insertion: midpoint}
     # Rarefaction replicates (user, 2026-12-13): same as full, one seed each.
     seed-1: {seed: 1}
     seed-2: {seed: 2}

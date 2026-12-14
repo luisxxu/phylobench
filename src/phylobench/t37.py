@@ -3,7 +3,8 @@
 import numpy as np
 import pandas as pd
 
-from phylobench.jplace import top_placements
+from phylobench.accuracy import jplace_edge_nodes, prepare_backbone
+from phylobench.jplace import edge_numbered_tree, numbered_doc, top_placements
 
 ARMS = ("sepp-prod", "bscampp", "apples2", "dipper-m")
 REFERENCE = "sepp-prod"
@@ -21,6 +22,23 @@ def tree_input(inputs: str, arm: str) -> str:
 def run_seed(t37: dict, run: str) -> int:
     """A run's rarefaction and permutation seed: its own, else the T37 default."""
     return t37["runs"][run].get("seed", t37["seed"])
+
+
+def tree_dir(t37: dict, run: str) -> str:
+    """Where a run's insertion trees are: as placed, or midpoint/pendant-0."""
+    insertion = t37["runs"][run].get("insertion", "placed")
+    return (
+        "results/t37/trees" if insertion == "placed" else "results/t37/trees-midpoint"
+    )
+
+
+def replicate_runs(t37: dict) -> list[str]:
+    """Full-size, as-placed runs: they differ only in seed."""
+    return [
+        name
+        for name, run in t37["runs"].items()
+        if "samples" not in run and run.get("insertion", "placed") == "placed"
+    ]
 
 
 def r2_replicates(permanova: pd.DataFrame) -> pd.DataFrame:
@@ -48,6 +66,31 @@ def r2_replicates(permanova: pd.DataFrame) -> pd.DataFrame:
         .rename_axis("arm")
         .reset_index()
     )
+
+
+def midpoint_doc(doc: dict, backbone_newick: str) -> dict:
+    """Each query's top edge, matched by split onto the backbone, at its midpoint.
+
+    Pendant lengths are 0, so arms differ only in the edge they chose: no tool's own
+    branch lengths (APPLES-2's re-estimated backbone, DIPPER's query branches) remain.
+    """
+    backbone = prepare_backbone(backbone_newick)
+    out = numbered_doc(backbone_newick)
+    _, edges = edge_numbered_tree(out["tree"])
+    number_of: dict[int, int] = {}
+    for number, node in sorted(jplace_edge_nodes(out["tree"], backbone).items()):
+        number_of.setdefault(node, number)
+    node_of = jplace_edge_nodes(doc["tree"], backbone)
+    out["placements"] = []
+    for p in top_placements(doc):
+        edge = number_of[node_of[p.edge_num]]
+        out["placements"].append(
+            {
+                "p": [[edge, 1.0, (edges[edge].edge_length or 0) / 2, 0.0]],
+                "n": [p.query],
+            }
+        )
+    return out
 
 
 def placement_rows(doc: dict) -> list[dict]:

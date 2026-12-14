@@ -7,12 +7,15 @@ from t37_helpers import jplace
 from phylobench.t37 import (
     fasta_records,
     mantel,
+    midpoint_doc,
     placement_rows,
     r2_replicates,
     r_squared,
+    replicate_runs,
     run_seed,
     sample_subset,
     square,
+    tree_dir,
 )
 
 PPLACER_FIELDS = (
@@ -131,3 +134,34 @@ def test_r2_replicates_pairs_gaps_by_seed():
     assert out.loc["bscampp", "gap_min"] == pytest.approx(-0.05)
     assert out.loc["bscampp", "seeds_above_reference"] == 1
     assert out.loc["sepp-prod", "r2_max"] == pytest.approx(0.20)
+
+
+def test_midpoint_doc_maps_edges_by_split_onto_the_backbone():
+    backbone = "((A:2,B:2):1,(C:1,D:4):1);"
+    # Same topology, other rooting, other (negative) lengths, as APPLES-2 writes.
+    arm_tree = "(C:0.5{0},(D:-0.1{1},(A:1{2},B:1{3}):0.3{4}):0.2{5}){6};"
+    doc = {
+        "version": 3,
+        "fields": ["edge_num", "like_weight_ratio", "distal_length", "pendant_length"],
+        "tree": arm_tree,
+        "placements": [
+            {"p": [[1, 1.0, 0.05, 0.7]], "n": ["q1"]},
+            {"p": [[2, 1.0, 0.5, 0.2]], "n": ["q2"]},
+        ],
+    }
+    out = midpoint_doc(doc, backbone)
+    from phylobench.jplace import edge_numbered_tree
+
+    _, edges = edge_numbered_tree(out["tree"])
+    rows = {r["n"][0]: r["p"][0] for r in out["placements"]}
+    assert edges[rows["q1"][0]].label == "D" and rows["q1"][2:] == [2.0, 0.0]
+    assert edges[rows["q2"][0]].label == "A" and rows["q2"][2:] == [1.0, 0.0]
+
+
+def test_midpoint_runs_read_their_own_trees_and_are_not_replicates():
+    t37 = {"seed": 0, "runs": {"pilot": {"samples": 5}, "full": {},
+                               "midpoint": {"insertion": "midpoint"},
+                               "seed-1": {"seed": 1}}}  # fmt: skip
+    assert tree_dir(t37, "midpoint") == "results/t37/trees-midpoint"
+    assert tree_dir(t37, "seed-1") == "results/t37/trees"
+    assert replicate_runs(t37) == ["full", "seed-1"]

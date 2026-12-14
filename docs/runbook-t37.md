@@ -74,6 +74,14 @@ conda activate phylobench && PYTHONPATH=src snakemake results/t37/replicates/r2.
 
 Runs `seed-1` … `seed-10` (`config/t37.yaml`) re-rarefy the shared table and rerun UniFrac, PCoA and PERMANOVA per arm with that seed; with `full` (seed 0) that is 11 seeds. No Mantel/Procrustes per seed. `{arm}.unifrac.parquet` is a Snakemake `temp()` file, so a seed's distances are deleted once nothing in the run reads them (~2.4 GB per seed otherwise). Outputs: `results/t37/replicates/r2.tsv` (per arm: `seeds, r2_mean, r2_sd, r2_min, r2_max`, and the paired gap to sepp-prod `gap_mean, gap_min, gap_max, seeds_above_reference`) and `t37_r2_replicates.png`.
 
+## S6: midpoint / pendant-0 sensitivity (user, 2026-12-13)
+
+```bash
+conda activate phylobench && PYTHONPATH=src snakemake results/t37/midpoint/procrustes.tsv -c 8 --configfile config/t37.yaml
+```
+
+Run `midpoint` (`insertion: midpoint`) builds `results/t37/trees-midpoint/{arm}.parquet`: each arm's top edge is matched by split onto the backbone in `sepp-prod.jplace` (the shared Bfull\*, total length 3,722.89, identical in `bscampp.jplace`), and every query is attached at that edge's midpoint with pendant length 0 (`phylobench.t37.midpoint_doc`). `dipper-m` is first mapped to edges from `dipper-m.nwk` by `phylobench.dipper_adapter`. So arms differ only in the edge they chose: APPLES-2's re-estimated backbone lengths and every tool's own pendant lengths are gone. Same table, depth and seed as `full`; outputs as `full`, under `results/t37/midpoint/`.
+
 ## Outputs (`results/t37/{run}/`)
 
 - `retained.tsv`: `stage, features, samples, reads` for `biom`, `emp-100k`, `placed-by-all-arms`, `rarefied-1000` (and `subset-500` in the pilot)
