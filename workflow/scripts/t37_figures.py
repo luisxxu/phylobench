@@ -194,7 +194,7 @@ def habitat_signal(con, mapping: Path, others: list[str]):
     ax.set_ylabel("Unweighted UniFrac")
     ax.set_ylim(top=1.05)
     ax.spines[["top", "right"]].set_visible(False)
-    ax.set_title("Samples from the same habitat (empo_3) are closer, under every tool")
+    ax.set_title("Pairwise unweighted UniFrac within vs between empo_3 habitats")
     footnote(
         fig,
         AGREEMENT,
